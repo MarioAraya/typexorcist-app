@@ -1,0 +1,72 @@
+[
+  {
+    "id": "caesar-the-thief",
+    "boss": "Caesar the Thief",
+    "order": 1,
+    "characterCount": 75,
+    "text": "shut up\nredeem yourself at once\nwretched soul cease your existence of crime"
+  },
+  {
+    "id": "magda-the-possessed",
+    "boss": "Magda the Possessed",
+    "order": 2,
+    "characterCount": 202,
+    "text": "saint michael the archangel\ndefend us in our battle against the darkness\nagainst powers and the spirits of evil in the high places\nfor the powers granted to me i banish you monster from this vessel amen"
+  },
+  {
+    "id": "matthew-the-gangster",
+    "boss": "Matthew the Gangster",
+    "order": 3,
+    "characterCount": 315,
+    "text": "witness the cross of the lord flee away ye hostiles\nmay thy mercy o lord rest upon us for we have hope\nthe lion of the tribe of judah the root of david hath conquered\nwe cast you out every unclean spirit every satanic power and onslaught\ncursed dragon we adjure you may the lord be with you and with thy spirit amen"
+  },
+  {
+    "id": "enoch-varg-the-devils-son",
+    "boss": "Enoch Varg The Devil's Son",
+    "order": 4,
+    "characterCount": 426,
+    "text": "behold the ancient enemy and murderer strongly raises his head\nfight the lord battles with the undefeated army of the angels\nas once thou didst fight the first apostate and he prevailed not\nwhere the see of peter has been settled for the light of the gentiles\nwhen the great behemoth was cast out the serpent called the devil seduced the world\npray the god of peace to crush satan may he no more be able to harm innocents amen"
+  },
+  {
+    "id": "mother-superior",
+    "boss": "Mother Superior",
+    "order": 5,
+    "characterCount": 371,
+    "text": "in nomine dei patris omnipotentis exorcizo te\net in nomine jesu christi et in virtute spiritus sancti\nut descedas ab hoc plasmate dei et quod dominus noster\nad templum sanctum suum vocare est ut fiat templum dei vivi\ncrux sacra sit mihi lux nunquam draco sit mihi dux vade retro satana\nego te linio oleo salutis in christo jesu domino nostro ut habeas vitam aeternam amen"
+  },
+  {
+    "id": "rays-master",
+    "boss": "Ray's Master",
+    "order": 6,
+    "characterCount": 533,
+    "text": "the sacred sign of the cross the glorious mother of god commands you\nregna terrae cantata deo psallite cernunnos regna terrae cantata dea psallite aradia\ncaeli deus humiliter majestati gloriae tuae supplicamus ut ab omni infernalium spirituum potestate\nab insidiis diaboli libera nos dominates ut coven tuam secura tibi libertate servire facias te rogamus audi nos\nterribilis deus sanctuario suo cernunnos ipse truderit virtutem plebi suae aradia ipse fortitudinem plebi suae\n\nmay his soul through the mercy of god rest in peace amen"
+  },
+  {
+    "id": "head-guard-furius",
+    "boss": "Head Guard Furius",
+    "order": 7,
+    "characterCount": 542,
+    "text": "begone satan master of all deceit and enemy of human salvation\nprinceps gloriosissime caelestis militiae sancte michael archangele defende nos\nveni in auxiuilm hominum quos deus crevati ineilaibrexetmens et ad inanimge suae fecti\nadesto itaque dux invictissime populo dei contra irrumpentes spirituales nequitias et fac victoriam\nubi sdese ptire et ctardhae veisrtait ad lcmue gnemtui ctsttiouna est ibi tounhrm pnetsouru asnooitnaimbi\nsed projectus est draco ille magnus sspener ausuqnit qiu vctuaro sanaast qiu seuticd usvirmune omebr amen."
+  },
+  {
+    "id": "cardinal",
+    "boss": "Cardinal",
+    "order": 8,
+    "characterCount": 532,
+    "text": "in the name and by the power of our lord jesus christ we chant\nmay you be snatched away from this fiend and redeemed by the divine lamb\ntransfiguratus in angelum lucis c-um tota malignorum spirituum caterva late circuit\necclesiam agni immaculati sponsam faverrimi hostes repleverunt amaritudinibus inebriarunt absinthio\nvirus nequitiae suae tamquam flumen immundissimum draco maleficus transfundit in homines depravatos mente\nut in ea deleat nomen dei ad aeternae gloriae coronam destinatas furetur mactet ac perdat ininteritum amen"
+  },
+  {
+    "id": "laurentius-iv",
+    "boss": "Laurentius IV",
+    "order": 9,
+    "characterCount": 524,
+    "text": "vade satana inventor et magister omnis fallacie hostis humanae\nda locum ecclesiae uni sanctae quam christus ipse acquisivit sanguine suo\nhumiliare sub potenti manu dei contremisce a nobis sancto et terribili nomine jesu\nquem inferi tremunt cui virtutles subjectae sunt quem seraphim seraphim indefessis vocibus audant\ndicentes sanctus dominue deus sabaoth domine elxaudi orationem meam et camor meus ad te veniat\ngloriae tuae supplicamus ut ab omni infernalium spiritum potestate laqueo deceptione nos potenter liberare amen"
+  },
+  {
+    "id": "lilith",
+    "boss": "Lilith",
+    "order": 10,
+    "characterCount": 559,
+    "text": "exsurgat deus et dissipentur inimici ejus et fugiant qui oderunt eum a facie ejus\n\njudica domine nocentes me expugna impugnantes me confundantur quaerentes animam meam\nquoniam gratis absconderunt mihi interitum laquei sui supervacue exprobaverunt animam meam\nsicut deficit fumus deficiant sicut fluit cera a facie ignis sic pereant peccatores a facie dei\navertantur retorsum et confundantur cogitantes mahi mala fiant tamquam palvis ante faciem venti\ngloria patri et filio et spiritus sancto sicut erat in principio et nunc et semper in saecula seculorum amen"
+  }
+]
