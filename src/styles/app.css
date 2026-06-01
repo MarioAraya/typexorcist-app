@@ -1,0 +1,270 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  min-height: 100%;
+}
+
+.app {
+  min-height: 100vh;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 32px;
+}
+
+/* ---------- Text select ---------- */
+
+.select-header {
+  text-align: center;
+}
+
+.title {
+  font-size: 2.4rem;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  color: var(--fg-muted);
+  margin: 8px 0 0;
+}
+
+.boss-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.boss-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  background: var(--bg-raised);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.05s;
+}
+
+.boss-item:hover {
+  border-color: var(--accent);
+}
+
+.boss-item:active {
+  transform: translateY(1px);
+}
+
+.boss-order {
+  font-family: var(--mono);
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+
+.boss-name {
+  font-weight: 600;
+}
+
+.boss-count {
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+  font-family: var(--mono);
+}
+
+/* ---------- Typing area ---------- */
+
+.typing-area {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.live-stats {
+  display: flex;
+  gap: 28px;
+  justify-content: center;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-value {
+  font-family: var(--mono);
+  font-size: 1.5rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-muted);
+}
+
+.typing-text {
+  font-family: var(--mono);
+  font-size: 1.6rem;
+  line-height: 2.2rem;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: left;
+  letter-spacing: 0.01em;
+}
+
+.typing-char {
+  color: var(--fg-dim);
+  position: relative;
+  transition: color 0.08s;
+}
+
+.typing-char[data-status="correct"] {
+  color: var(--correct);
+}
+
+.typing-char[data-status="incorrect"] {
+  color: var(--incorrect);
+  background: var(--incorrect-bg);
+  border-radius: 3px;
+}
+
+.typing-char[data-current="true"] {
+  color: var(--fg-muted);
+}
+
+/* Blinking caret on the current character, no layout shift. */
+.typing-char[data-current="true"]::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 0.1em;
+  bottom: 0.1em;
+  width: 2px;
+  background: var(--caret);
+  border-radius: 2px;
+  animation: caret-blink 1s step-end infinite;
+}
+
+@keyframes caret-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Results ---------- */
+
+.results {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  align-items: center;
+}
+
+.results-title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(80px, 1fr));
+  gap: 16px;
+  width: 100%;
+  max-width: 520px;
+}
+
+.result-stat {
+  background: var(--bg-raised);
+  border-radius: var(--radius);
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.result-value {
+  font-family: var(--mono);
+  font-size: 1.8rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.result-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-muted);
+}
+
+.results-actions {
+  display: flex;
+  gap: 12px;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  font: inherit;
+  padding: 10px 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--fg-dim);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--fg-muted);
+}
+
+.back-btn {
+  align-self: flex-start;
+}

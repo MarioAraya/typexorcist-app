@@ -1,0 +1,20 @@
+:root {
+  --bg: #1b1b1f;
+  --bg-raised: #232329;
+  --fg: #e6e6ea;
+  --fg-dim: #4d4d57;
+  --fg-muted: #8a8a96;
+  --correct: #e6e6ea;
+  --incorrect: #ff5c5c;
+  --incorrect-bg: rgba(255, 92, 92, 0.12);
+  --accent: #ffd24a;
+  --accent-fg: #1b1b1f;
+  --caret: #ffd24a;
+
+  --mono: "JetBrains Mono", "SF Mono", "Fira Code", ui-monospace,
+    SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius: 10px;
+  --maxw: 820px;
+}
