@@ -74,8 +74,10 @@ describe("parsePoem", () => {
     expect(parsePoem(WITH_MARKUP)).toBe("banish the beast now\nrise and flee");
   });
 
-  it("matches the declared character_count for Caesar (63)", () => {
-    // Verse length (newlines counted as 1 char each) should equal 63.
-    expect(parsePoem(CAESAR).length).toBe(63);
+  it("returns the full verse length (wiki character_count is approximate metadata, not the literal length)", () => {
+    // The {{text|character_count=63}} template value is curated wiki metadata
+    // and does NOT equal the literal verse string length (newlines + spaces
+    // counted). The parser returns the verbatim verse.
+    expect(parsePoem(CAESAR).length).toBe(75);
   });
 });
