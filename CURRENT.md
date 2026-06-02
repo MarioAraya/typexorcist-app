@@ -1,52 +1,61 @@
 # Current development state
 
-Last updated: 2026-06-01
+Last updated: 2026-06-02
 
-## Shipped features (this session)
+## Shipped features
 
 ### Stuck mode (`stuck-mode`)
 Wrong key blocks progress at that character position.
 
 **Behavior:**
-- Wrong key → `stuckKey` set on `TypingState`, cursor stays, `errorCount++`
+- Wrong key → `stuckKey` set on `TypingState`, cursor stays, `errorCount++` (1 per position)
 - `TypingArea` detects new `stuckKey` → plays Web Audio buzz (sawtooth ~130Hz, 180ms)
-- Stuck char gets red outline + shiver CSS animation
-- Ghost key (the wrong char) shown as small faded label below the stuck char
-- Second wrong key → updates ghost, no new error count
-- Correct key → advance normally, clear stuckKey
-- Backspace while stuck → clears stuckKey without going back
+- Stuck char: red ring outline + shiver CSS animation
+- Ghost key (wrong char) shown as small faded label below the stuck char
+- Second wrong key at same position: updates ghost, no new error
+- Correct key while stuck: advance normally, clear stuckKey
+- Backspace while stuck: clears stuckKey without going back
 
-**Changed files:**
-- `src/lib/types.ts` — added `stuckKey: string | null` to `TypingState`
-- `src/lib/typing-engine.ts` — new stuck-mode logic in `applyKeystroke`; accuracy formula changed to `keystrokes / (keystrokes + errorCount)` (1 error per position)
+**Files:**
+- `src/lib/types.ts` — `stuckKey: string | null` added to `TypingState`
+- `src/lib/typing-engine.ts` — stuck-mode logic in `applyKeystroke`; accuracy = `keystrokes / (keystrokes + errorCount)`
 - `src/components/TypingArea.tsx` — stuck detection, sound, ghost overlay, `data-stuck` attr
-- `src/styles/app.css` / `theme.css` — stuck ring, shiver animation, ghost key style
+- `src/styles/app.css` / `theme.css` — stuck ring, shiver animation, ghost key styles
 
 ---
 
-### Virtual keyboard (`virtual-keyboard`)
-Spanish LATAM keyboard displayed below the typing surface.
+### Virtual keyboard — Spanish LATAM, keybr.com color scheme
 
 **Behavior:**
-- All keys color-coded by finger (pink=pinky, orange=ring, yellow=middle, green=index, blue=thumb)
-- Expected next key highlighted bright (accent color + glow)
-- Physically pressed key animates with press-down translateY
-- `aria-hidden` — decorative only, no focus/interaction needed
+- Full 5-row LATAM layout (`Keyboard.tsx`)
+- Finger colors match keybr.com: olive=l-pinky, gold=l-ring, orange=l-middle, slate-blue=l-index, purple=r-index, gold=r-middle, olive=r-ring, bright-green=r-pinky, red=thumb
+- l-index and r-index are **different colors** (slate vs purple)
+- Expected next key: accent highlight + glow hint
+- Physically pressed key: push-down translateY animation
+- `aria-hidden` — decorative, no focus needed
 
-**Changed files:**
-- `src/components/Keyboard.tsx` — new component, full LATAM layout (5 rows, `KeyDef` typed)
+**Files:**
+- `src/components/Keyboard.tsx` — full LATAM layout, `KeyDef` typed, per-finger assignment
 - `src/components/TypingArea.tsx` — passes `expectedKey` + `pressedKey` to `Keyboard`
-- `src/styles/app.css` / `theme.css` — `.kb` layout, finger color vars, expected/pressed states
+- `src/styles/app.css` / `theme.css` — `.kb` layout, 9 distinct finger color vars
+
+---
+
+### Enter key support for newline verses
+
+User edit (2026-06-02): `TypingArea.tsx` now maps physical `Enter` → `"\n"` engine key so multi-line verses can be typed with Enter between lines.
+
+**Change:** `onKeyDown` filter extended to accept `"Enter"`; `engineKey = e.key === "Enter" ? "\n" : e.key`.
 
 ---
 
 ## Known limitations / next steps
 
-- `color-mix()` requires Chrome 111+/Firefox 113+ — fallback to static tint if older browser support needed
-- Keyboard shows *physical* key labels; shifted chars (e.g. `!` from `1`) not separately highlighted
-- `ñ`/accented chars in verse text: expected-key highlight works for `ñ` but the ghost overlay may show Unicode as narrow — test on real text
-- No `eslint` config committed yet — `npm run lint` will error if added to CI
+- `color-mix()` requires Chrome 111+ / Firefox 113+ — no fallback for older browsers
+- Keyboard shows primary key labels only; shifted chars (e.g. `!` from `1`) not separately highlighted for expected-key hint
+- No `eslint` config committed — `npm run lint` will fail if added to CI
+- SPEC open question resolved: user chose **Enter required** between verse lines (not flattened to spaces)
 
 ## Architecture note
 
-`stuckKey` lives in pure engine state (not component state) so it's fully testable without DOM. Sound and visual effects are side-effects in `TypingArea` triggered by `stuckKey` transitions.
+`stuckKey` lives in pure engine state (not component state) — fully testable without DOM. Sound and CSS effects are side-effects in `TypingArea` triggered by `stuckKey` transitions.

@@ -60,13 +60,14 @@ export function TypingArea({ text, onComplete }: TypingAreaProps) {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== "Backspace" && !isPrintable(e.key)) return;
+      if (e.key !== "Backspace" && e.key !== "Enter" && !isPrintable(e.key)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       e.preventDefault();
+      const engineKey = e.key === "Enter" ? "\n" : e.key;
       setPressedKey(e.key);
       setState((prev) => {
         const wasComplete = prev.completedAt !== null;
-        const next = applyKeystroke(prev, e.key, Date.now());
+        const next = applyKeystroke(prev, engineKey, Date.now());
         if (!wasComplete && next.completedAt !== null) {
           onCompleteRef.current(next);
         }

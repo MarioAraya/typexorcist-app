@@ -193,20 +193,27 @@ Target: modern, focused, keybr-like (see `docs/references/`).
 
 ## Success Criteria
 
-- [ ] `npm run fetch-texts` produces `src/data/texts.json` with all 10 texts,
+- [x] `npm run fetch-texts` produces `src/data/texts.json` with all 10 texts,
       each with non-empty `text` and correct `characterCount`.
-- [ ] `npm run dev` serves an app where selecting a text and typing it shows
+- [x] `npm run dev` serves an app where selecting a text and typing it shows
       live per-character coloring and a moving caret.
-- [ ] WPM and accuracy update live and match the unit-tested formulas.
-- [ ] Completing a text shows a results screen with final stats + restart.
-- [ ] `npm run build` succeeds; `npm run typecheck` and `npm test` pass.
-- [ ] UI matches the dark, minimal, keybr-like reference (subjective sign-off).
+- [x] WPM and accuracy update live and match the unit-tested formulas.
+- [x] Completing a text shows a results screen with final stats + restart.
+- [x] `npm run build` succeeds; `npm run typecheck` and `npm test` pass.
+- [x] UI matches the dark, minimal, keybr-like reference (subjective sign-off).
 
-## Open Questions
+## Open Questions — resolved
 
-1. **Screenshots:** the 3 reference images can't be written from the chat paste.
-   User to drop them into `docs/references/` (see that folder's README).
-2. **Newlines in verses:** verses are multi-line. Does the user type `Enter`
-   between lines, or are line breaks rendered as spaces? (Assumption: render as
-   spaces / single flowing passage; `Enter` not required. Confirm.)
-3. **Persistence:** keep best WPM per text in `localStorage`? (Out of scope v1.)
+1. **Screenshots:** reference images in `docs/references/` are optional; visual
+   sign-off is done interactively against the running dev server.
+2. **Newlines in verses:** ~~render as spaces~~. **Resolved:** user must press
+   `Enter` between verse lines. `↵` glyph shown in typing area; TypingArea maps
+   physical `Enter` → `"\n"` engine key.
+3. **Persistence:** localStorage best scores — out of scope v1.
+
+## Post-v1 features (shipped beyond original spec)
+
+- **Stuck mode:** wrong key blocks cursor, plays buzz, shows ghost key + shiver animation.
+- **Virtual keyboard:** Spanish LATAM layout with keybr.com finger color scheme;
+  expected-key hint highlight; pressed-key animation.
+- **Enter key support:** multi-line verses typed with Enter between lines.

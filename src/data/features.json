@@ -14,14 +14,23 @@
   },
   {
     "id": "virtual-keyboard",
-    "title": "Virtual keyboard — Spanish LATAM, finger colors",
+    "title": "Virtual keyboard — Spanish LATAM, keybr.com color scheme",
     "status": "shipped",
-    "description": "Full Spanish LATAM keyboard shown below the typing area. Keys are color-coded by finger (pinky/ring/middle/index/thumb, both hands). The expected next key is highlighted in accent color as a typing hint. The physically pressed key animates with a press-down effect.",
+    "description": "Full Spanish LATAM keyboard shown below the typing area. Finger colors match keybr.com: olive=l-pinky, gold=ring, orange=middle, slate-blue=l-index, purple=r-index, bright-green=r-pinky, red=thumb. Expected next key highlighted in accent color. Pressed key animates with push-down effect.",
     "files": [
       "src/components/Keyboard.tsx",
       "src/components/TypingArea.tsx",
       "src/styles/app.css",
       "src/styles/theme.css"
+    ]
+  },
+  {
+    "id": "enter-for-newlines",
+    "title": "Enter key support for multi-line verses",
+    "status": "shipped",
+    "description": "Physical Enter maps to \\n in the engine. Users press Enter between verse lines. TypingArea accepts e.key === 'Enter' and translates to '\\n' before applyKeystroke.",
+    "files": [
+      "src/components/TypingArea.tsx"
     ]
   }
 ]
