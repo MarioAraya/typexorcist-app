@@ -25,19 +25,32 @@ describe("TypingArea", () => {
     expect(spans[1].dataset.current).toBe("true");
   });
 
-  it("marks a wrong keystroke incorrect", () => {
+  it("wrong keystroke: stuck at same position, data-stuck set", () => {
     const { container } = render(<TypingArea text="ab" onComplete={() => {}} />);
     fireEvent.keyDown(window, { key: "x" });
-    expect(charSpans(container)[0].dataset.status).toBe("incorrect");
+    const span = charSpans(container)[0];
+    // cursor doesn't advance — char stays current and still pending
+    expect(span.dataset.current).toBe("true");
+    expect(span.dataset.status).toBe("pending");
+    expect(span.dataset.stuck).toBe("true");
   });
 
-  it("Backspace reverts the previous char to pending", () => {
+  it("Backspace while stuck clears stuck state without moving cursor", () => {
     const { container } = render(<TypingArea text="ab" onComplete={() => {}} />);
     fireEvent.keyDown(window, { key: "x" });
     fireEvent.keyDown(window, { key: "Backspace" });
     const spans = charSpans(container);
-    expect(spans[0].dataset.status).toBe("pending");
+    expect(spans[0].dataset.stuck).not.toBe("true");
     expect(spans[0].dataset.current).toBe("true");
+  });
+
+  it("correct key while stuck advances normally", () => {
+    const { container } = render(<TypingArea text="ab" onComplete={() => {}} />);
+    fireEvent.keyDown(window, { key: "x" }); // stuck
+    fireEvent.keyDown(window, { key: "a" }); // correct → advance
+    const spans = charSpans(container);
+    expect(spans[0].dataset.status).toBe("correct");
+    expect(spans[1].dataset.current).toBe("true");
   });
 
   it("calls onComplete with final state when the last char is typed", () => {

@@ -7,14 +7,20 @@ export interface TypingState {
   cursor: number;
   /** Per-character status, length === text.length. */
   entries: CharStatus[];
-  /** Total wrong keystrokes ever made (corrected ones still count). */
+  /** Total positions where an error occurred (max 1 per position). */
   errorCount: number;
-  /** Total character keystrokes made (excludes Backspace). */
+  /** Total characters successfully advanced (correct chars typed). */
   keystrokes: number;
   /** ms timestamp of first keystroke, or null before typing starts. */
   startedAt: number | null;
   /** ms timestamp when cursor reached text.length, or null. */
   completedAt: number | null;
+  /**
+   * When non-null, the user pressed a wrong key and is stuck at cursor.
+   * Contains the last wrong key pressed (shown as ghost overlay).
+   * Must press the correct key to advance; Backspace unsticks.
+   */
+  stuckKey: string | null;
 }
 
 export interface Stats {

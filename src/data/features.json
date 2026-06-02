@@ -1,0 +1,27 @@
+[
+  {
+    "id": "stuck-mode",
+    "title": "Stuck mode — block on wrong key",
+    "status": "shipped",
+    "description": "Wrong keystroke blocks cursor at that position. Plays a short buzz sound and shows a shake animation + red ring. A ghost overlay shows the wrong key typed. Must press the correct key (or Backspace to unstick) to advance. One error counted per position regardless of how many wrong keys are tried.",
+    "files": [
+      "src/lib/types.ts",
+      "src/lib/typing-engine.ts",
+      "src/components/TypingArea.tsx",
+      "src/styles/app.css",
+      "src/styles/theme.css"
+    ]
+  },
+  {
+    "id": "virtual-keyboard",
+    "title": "Virtual keyboard — Spanish LATAM, finger colors",
+    "status": "shipped",
+    "description": "Full Spanish LATAM keyboard shown below the typing area. Keys are color-coded by finger (pinky/ring/middle/index/thumb, both hands). The expected next key is highlighted in accent color as a typing hint. The physically pressed key animates with a press-down effect.",
+    "files": [
+      "src/components/Keyboard.tsx",
+      "src/components/TypingArea.tsx",
+      "src/styles/app.css",
+      "src/styles/theme.css"
+    ]
+  }
+]

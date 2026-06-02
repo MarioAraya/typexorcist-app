@@ -6,36 +6,64 @@ import {
 } from "../lib/typing-engine";
 import type { TypingState } from "../lib/types";
 import { LiveStats } from "./LiveStats";
+import { Keyboard } from "./Keyboard";
 
 interface TypingAreaProps {
   text: string;
-  /** Called once, when the user finishes typing the whole text. */
   onComplete: (state: TypingState) => void;
 }
 
-/** True for a single printable character (not a control/named key). */
 function isPrintable(key: string): boolean {
   return key.length === 1;
 }
 
+/** Short buzz via Web Audio API — no deps, no files needed. */
+function playStuckSound(): void {
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(130, ctx.currentTime);
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.18);
+    osc.onended = () => ctx.close();
+  } catch {
+    // AudioContext unavailable (e.g. test env) — silently ignore
+  }
+}
+
 export function TypingArea({ text, onComplete }: TypingAreaProps) {
   const [state, setState] = useState<TypingState>(() => createState(text));
-  // A ticking clock so live stats (WPM/time) update while typing.
   const [now, setNow] = useState(() => Date.now());
+  const [pressedKey, setPressedKey] = useState<string | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+  const prevStuckKey = useRef<string | null>(null);
 
-  // Reset when the target text changes.
   useEffect(() => {
     setState(createState(text));
   }, [text]);
 
-  // Capture keystrokes globally so the surface needs no focus juggling.
+  // Play sound whenever stuckKey transitions to a new non-null value
+  useEffect(() => {
+    const prev = prevStuckKey.current;
+    prevStuckKey.current = state.stuckKey;
+    if (state.stuckKey !== null && state.stuckKey !== prev) {
+      playStuckSound();
+    }
+  }, [state.stuckKey]);
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== "Backspace" && !isPrintable(e.key)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       e.preventDefault();
+      setPressedKey(e.key);
       setState((prev) => {
         const wasComplete = prev.completedAt !== null;
         const next = applyKeystroke(prev, e.key, Date.now());
@@ -45,11 +73,17 @@ export function TypingArea({ text, onComplete }: TypingAreaProps) {
         return next;
       });
     }
+    function onKeyUp() {
+      setPressedKey(null);
+    }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
   }, []);
 
-  // Drive the live clock until completion.
   useEffect(() => {
     if (state.startedAt === null || state.completedAt !== null) return;
     const id = setInterval(() => setNow(Date.now()), 250);
@@ -57,23 +91,34 @@ export function TypingArea({ text, onComplete }: TypingAreaProps) {
   }, [state.startedAt, state.completedAt]);
 
   const stats = computeStats(state, now);
+  const expectedKey = state.text[state.cursor] ?? null;
 
   return (
     <div class="typing-area">
       <LiveStats stats={stats} />
       <p class="typing-text" aria-label="text to type">
-        {Array.from(state.text).map((ch, i) => (
-          <span
-            key={i}
-            class="typing-char"
-            data-char
-            data-status={state.entries[i]}
-            data-current={i === state.cursor ? "true" : "false"}
-          >
-            {ch === "\n" ? "↵\n" : ch}
-          </span>
-        ))}
+        {Array.from(state.text).map((ch, i) => {
+          const isStuck = i === state.cursor && state.stuckKey !== null;
+          return (
+            <span
+              key={i}
+              class="typing-char"
+              data-char
+              data-status={state.entries[i]}
+              data-current={i === state.cursor ? "true" : "false"}
+              data-stuck={isStuck ? "true" : "false"}
+            >
+              {ch === "\n" ? "↵\n" : ch}
+              {isStuck && (
+                <span class="ghost-key" aria-hidden="true">
+                  {state.stuckKey}
+                </span>
+              )}
+            </span>
+          );
+        })}
       </p>
+      <Keyboard expectedKey={expectedKey} pressedKey={pressedKey} />
     </div>
   );
 }

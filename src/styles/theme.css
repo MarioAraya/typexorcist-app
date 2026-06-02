@@ -17,4 +17,16 @@
 
   --radius: 10px;
   --maxw: 820px;
+
+  /* Finger color palette */
+  --f-pinky:  #e05c8a;
+  --f-ring:   #e07a2f;
+  --f-middle: #c9b830;
+  --f-index:  #4caf70;
+  --f-thumb:  #5b8be0;
+
+  /* Stuck state */
+  --stuck-bg:   rgba(255, 80, 80, 0.18);
+  --stuck-ring: #ff5050;
+  --ghost-fg:   rgba(255, 80, 80, 0.55);
 }

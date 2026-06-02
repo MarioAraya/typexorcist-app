@@ -16,34 +16,65 @@ describe("createState", () => {
     expect(s.keystrokes).toBe(0);
     expect(s.startedAt).toBeNull();
     expect(s.completedAt).toBeNull();
+    expect(s.stuckKey).toBeNull();
   });
 });
 
-describe("applyKeystroke", () => {
-  it("marks a correct char, advances cursor, starts the timer", () => {
+describe("applyKeystroke — correct char", () => {
+  it("marks correct, advances cursor, starts timer", () => {
     const s = applyKeystroke(createState("ab"), "a", 1000);
     expect(s.entries[0]).toBe("correct");
     expect(s.cursor).toBe(1);
     expect(s.keystrokes).toBe(1);
     expect(s.errorCount).toBe(0);
     expect(s.startedAt).toBe(1000);
+    expect(s.stuckKey).toBeNull();
   });
+});
 
-  it("marks a wrong char incorrect and counts the error but still advances", () => {
+describe("applyKeystroke — stuck mode (wrong key)", () => {
+  it("wrong key: sets stuckKey, doesn't advance cursor, counts 1 error", () => {
     const s = applyKeystroke(createState("ab"), "x", 1000);
-    expect(s.entries[0]).toBe("incorrect");
-    expect(s.cursor).toBe(1);
-    expect(s.keystrokes).toBe(1);
+    expect(s.stuckKey).toBe("x");
+    expect(s.cursor).toBe(0);
+    expect(s.entries[0]).toBe("pending");
     expect(s.errorCount).toBe(1);
+    expect(s.keystrokes).toBe(0);
   });
 
-  it("Backspace steps cursor back and resets the entry without changing counts", () => {
-    let s = applyKeystroke(createState("ab"), "x", 1000); // wrong
+  it("second wrong key updates ghost but no new error", () => {
+    let s = applyKeystroke(createState("ab"), "x", 1000);
+    s = applyKeystroke(s, "z", 1100);
+    expect(s.stuckKey).toBe("z");
+    expect(s.cursor).toBe(0);
+    expect(s.errorCount).toBe(1); // still 1, not 2
+  });
+
+  it("correct key while stuck advances and clears stuckKey", () => {
+    let s = applyKeystroke(createState("ab"), "x", 1000);
+    s = applyKeystroke(s, "a", 1200);
+    expect(s.stuckKey).toBeNull();
+    expect(s.cursor).toBe(1);
+    expect(s.entries[0]).toBe("correct");
+    expect(s.keystrokes).toBe(1);
+  });
+
+  it("Backspace while stuck clears stuckKey without moving cursor", () => {
+    let s = applyKeystroke(createState("ab"), "x", 1000);
+    s = applyKeystroke(s, "Backspace", 1100);
+    expect(s.stuckKey).toBeNull();
+    expect(s.cursor).toBe(0);
+    expect(s.entries[0]).toBe("pending");
+  });
+});
+
+describe("applyKeystroke — Backspace", () => {
+  it("steps cursor back and resets entry", () => {
+    let s = applyKeystroke(createState("ab"), "a", 1000);
     s = applyKeystroke(s, "Backspace", 1100);
     expect(s.cursor).toBe(0);
     expect(s.entries[0]).toBe("pending");
-    expect(s.keystrokes).toBe(1); // unchanged
-    expect(s.errorCount).toBe(1); // historical errors persist
+    expect(s.keystrokes).toBe(1); // unchanged — advance already counted
   });
 
   it("Backspace at cursor 0 is a no-op", () => {
@@ -51,7 +82,9 @@ describe("applyKeystroke", () => {
     expect(s.cursor).toBe(0);
     expect(s.startedAt).toBeNull();
   });
+});
 
+describe("applyKeystroke — completion", () => {
   it("sets completedAt when the last char is typed", () => {
     let s = applyKeystroke(createState("ab"), "a", 1000);
     s = applyKeystroke(s, "b", 2000);
@@ -90,19 +123,21 @@ describe("computeAccuracy", () => {
 describe("computeStats", () => {
   it("derives wpm, accuracy, elapsed and errors from state", () => {
     let s = applyKeystroke(createState("ab"), "a", 0);
-    s = applyKeystroke(s, "b", 60000); // 2 correct chars over 60s
+    s = applyKeystroke(s, "b", 60000);
     const stats = computeStats(s, 60000);
     expect(stats.errors).toBe(0);
     expect(stats.accuracy).toBe(100);
     expect(stats.elapsedSeconds).toBe(60);
-    expect(stats.wpm).toBeCloseTo(2 / 5, 5); // 2 chars / 5 / 1min
+    expect(stats.wpm).toBeCloseTo(2 / 5, 5);
   });
 
-  it("reflects errors in accuracy", () => {
-    let s = applyKeystroke(createState("ab"), "x", 0); // wrong
-    s = applyKeystroke(s, "b", 1000); // right
+  it("reflects errors in accuracy (1 error on 2 advances = 67%)", () => {
+    let s = applyKeystroke(createState("ab"), "x", 0); // stuck (1 error)
+    s = applyKeystroke(s, "a", 500);                   // unstick + advance (1 keystroke)
+    s = applyKeystroke(s, "b", 1000);                  // advance (2 keystrokes)
     const stats = computeStats(s, 1000);
     expect(stats.errors).toBe(1);
-    expect(stats.accuracy).toBe(50); // 1 correct of 2 keystrokes
+    // accuracy = 2 correct / (2 correct + 1 error) = 66.67%
+    expect(stats.accuracy).toBeCloseTo(66.67, 1);
   });
 });

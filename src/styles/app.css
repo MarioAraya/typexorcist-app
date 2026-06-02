@@ -185,6 +185,120 @@ body {
   }
 }
 
+/* Stuck state: red ring + shiver animation */
+.typing-char[data-stuck="true"] {
+  background: var(--stuck-bg);
+  border-radius: 3px;
+  outline: 2px solid var(--stuck-ring);
+  outline-offset: 1px;
+  animation: stuck-shiver 0.35s ease forwards;
+}
+
+/* Suppress normal caret blink while stuck — replaced by outline */
+.typing-char[data-stuck="true"]::before {
+  display: none;
+}
+
+@keyframes stuck-shiver {
+  0%   { transform: translateX(0); }
+  20%  { transform: translateX(-3px); }
+  40%  { transform: translateX(3px); }
+  60%  { transform: translateX(-2px); }
+  80%  { transform: translateX(2px); }
+  100% { transform: translateX(0); }
+}
+
+/* Ghost key: wrong key shown as faded overlay below the target char */
+.ghost-key {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7em;
+  color: var(--ghost-fg);
+  font-family: var(--mono);
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+/* ---------- Virtual keyboard ---------- */
+
+.kb {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 16px;
+  background: var(--bg-raised);
+  border-radius: var(--radius);
+  user-select: none;
+  margin-top: 8px;
+}
+
+.kb-row {
+  display: flex;
+  gap: 5px;
+}
+
+.kb-key {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--fg-dim);
+  background: #2a2a30;
+  border: 1px solid #38383f;
+  transition: transform 0.07s, box-shadow 0.07s, background 0.07s;
+  position: relative;
+}
+
+/* Finger colors */
+.kb-key[data-finger="l-pinky"],
+.kb-key[data-finger="r-pinky"]  { border-color: var(--f-pinky); }
+.kb-key[data-finger="l-ring"],
+.kb-key[data-finger="r-ring"]   { border-color: var(--f-ring); }
+.kb-key[data-finger="l-middle"],
+.kb-key[data-finger="r-middle"] { border-color: var(--f-middle); }
+.kb-key[data-finger="l-index"],
+.kb-key[data-finger="r-index"]  { border-color: var(--f-index); }
+.kb-key[data-finger="thumb"],
+.kb-key[data-finger="l-thumb"],
+.kb-key[data-finger="r-thumb"]  { border-color: var(--f-thumb); }
+
+/* Subtle tinted background per finger (very faint) */
+.kb-key[data-finger="l-pinky"],
+.kb-key[data-finger="r-pinky"]  { background: color-mix(in srgb, var(--f-pinky) 8%, #2a2a30); }
+.kb-key[data-finger="l-ring"],
+.kb-key[data-finger="r-ring"]   { background: color-mix(in srgb, var(--f-ring) 8%, #2a2a30); }
+.kb-key[data-finger="l-middle"],
+.kb-key[data-finger="r-middle"] { background: color-mix(in srgb, var(--f-middle) 8%, #2a2a30); }
+.kb-key[data-finger="l-index"],
+.kb-key[data-finger="r-index"]  { background: color-mix(in srgb, var(--f-index) 8%, #2a2a30); }
+.kb-key[data-finger="thumb"],
+.kb-key[data-finger="l-thumb"],
+.kb-key[data-finger="r-thumb"]  { background: color-mix(in srgb, var(--f-thumb) 8%, #2a2a30); }
+
+/* Expected next key: bright tinted */
+.kb-key[data-expected="true"] {
+  background: color-mix(in srgb, var(--accent) 22%, #2a2a30);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Physically pressed: pushed-down effect */
+.kb-key[data-pressed="true"] {
+  transform: translateY(2px);
+  box-shadow: none;
+  filter: brightness(1.4);
+}
+
 /* ---------- Results ---------- */
 
 .results {
