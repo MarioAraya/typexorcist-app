@@ -258,31 +258,31 @@ body {
   position: relative;
 }
 
-/* Finger colors */
-.kb-key[data-finger="l-pinky"],
-.kb-key[data-finger="r-pinky"]  { border-color: var(--f-pinky); }
-.kb-key[data-finger="l-ring"],
-.kb-key[data-finger="r-ring"]   { border-color: var(--f-ring); }
-.kb-key[data-finger="l-middle"],
-.kb-key[data-finger="r-middle"] { border-color: var(--f-middle); }
-.kb-key[data-finger="l-index"],
-.kb-key[data-finger="r-index"]  { border-color: var(--f-index); }
+/* Finger border colors — each hand's index finger is a different color */
+.kb-key[data-finger="l-pinky"]  { border-color: var(--f-l-pinky); }
+.kb-key[data-finger="r-pinky"]  { border-color: var(--f-r-pinky); }
+.kb-key[data-finger="l-ring"]   { border-color: var(--f-l-ring); }
+.kb-key[data-finger="r-ring"]   { border-color: var(--f-r-ring); }
+.kb-key[data-finger="l-middle"] { border-color: var(--f-l-middle); }
+.kb-key[data-finger="r-middle"] { border-color: var(--f-r-middle); }
+.kb-key[data-finger="l-index"]  { border-color: var(--f-l-index); }
+.kb-key[data-finger="r-index"]  { border-color: var(--f-r-index); }
 .kb-key[data-finger="thumb"],
 .kb-key[data-finger="l-thumb"],
 .kb-key[data-finger="r-thumb"]  { border-color: var(--f-thumb); }
 
 /* Subtle tinted background per finger (very faint) */
-.kb-key[data-finger="l-pinky"],
-.kb-key[data-finger="r-pinky"]  { background: color-mix(in srgb, var(--f-pinky) 8%, #2a2a30); }
-.kb-key[data-finger="l-ring"],
-.kb-key[data-finger="r-ring"]   { background: color-mix(in srgb, var(--f-ring) 8%, #2a2a30); }
-.kb-key[data-finger="l-middle"],
-.kb-key[data-finger="r-middle"] { background: color-mix(in srgb, var(--f-middle) 8%, #2a2a30); }
-.kb-key[data-finger="l-index"],
-.kb-key[data-finger="r-index"]  { background: color-mix(in srgb, var(--f-index) 8%, #2a2a30); }
+.kb-key[data-finger="l-pinky"]  { background: color-mix(in srgb, var(--f-l-pinky)  10%, #2a2a30); }
+.kb-key[data-finger="r-pinky"]  { background: color-mix(in srgb, var(--f-r-pinky)  10%, #2a2a30); }
+.kb-key[data-finger="l-ring"]   { background: color-mix(in srgb, var(--f-l-ring)   10%, #2a2a30); }
+.kb-key[data-finger="r-ring"]   { background: color-mix(in srgb, var(--f-r-ring)   10%, #2a2a30); }
+.kb-key[data-finger="l-middle"] { background: color-mix(in srgb, var(--f-l-middle) 10%, #2a2a30); }
+.kb-key[data-finger="r-middle"] { background: color-mix(in srgb, var(--f-r-middle) 10%, #2a2a30); }
+.kb-key[data-finger="l-index"]  { background: color-mix(in srgb, var(--f-l-index)  10%, #2a2a30); }
+.kb-key[data-finger="r-index"]  { background: color-mix(in srgb, var(--f-r-index)  10%, #2a2a30); }
 .kb-key[data-finger="thumb"],
 .kb-key[data-finger="l-thumb"],
-.kb-key[data-finger="r-thumb"]  { background: color-mix(in srgb, var(--f-thumb) 8%, #2a2a30); }
+.kb-key[data-finger="r-thumb"]  { background: color-mix(in srgb, var(--f-thumb)    10%, #2a2a30); }
 
 /* Expected next key: bright tinted */
 .kb-key[data-expected="true"] {

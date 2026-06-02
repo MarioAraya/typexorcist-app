@@ -18,12 +18,16 @@
   --radius: 10px;
   --maxw: 820px;
 
-  /* Finger color palette */
-  --f-pinky:  #e05c8a;
-  --f-ring:   #e07a2f;
-  --f-middle: #c9b830;
-  --f-index:  #4caf70;
-  --f-thumb:  #5b8be0;
+  /* Finger color palette — keybr.com scheme adapted for dark bg */
+  --f-l-pinky:  #7aab52;   /* olive green   — left pinky  */
+  --f-l-ring:   #c8a030;   /* amber/gold    — left ring   */
+  --f-l-middle: #d07828;   /* orange        — left middle */
+  --f-l-index:  #4a90a8;   /* slate blue    — left index  */
+  --f-r-index:  #9850a0;   /* purple/violet — right index */
+  --f-r-middle: #c8a030;   /* amber/gold    — right middle (mirrors l-ring) */
+  --f-r-ring:   #7aab52;   /* olive green   — right ring  (mirrors l-pinky) */
+  --f-r-pinky:  #42b860;   /* bright green  — right pinky */
+  --f-thumb:    #c04840;   /* red/coral     — thumbs      */
 
   /* Stuck state */
   --stuck-bg:   rgba(255, 80, 80, 0.18);
