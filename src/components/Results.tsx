@@ -1,16 +1,42 @@
+import { useEffect, useRef, useState } from "preact/hooks";
 import { computeStats } from "../lib/typing-engine";
 import type { TextEntry, TypingState } from "../lib/types";
 
+const AUTO_ADVANCE_SECS = 5;
+const RING_R = 18;
+const RING_CIRC = 2 * Math.PI * RING_R;
+
 interface ResultsProps {
   entry: TextEntry;
+  nextEntry: TextEntry;
   state: TypingState;
   onRestart: () => void;
+  onNext: () => void;
   onBack: () => void;
 }
 
-export function Results({ entry, state, onRestart, onBack }: ResultsProps) {
-  // completedAt is set on a finished run; fall back to now defensively.
+export function Results({ entry, nextEntry, state, onRestart, onNext, onBack }: ResultsProps) {
   const stats = computeStats(state, state.completedAt ?? Date.now());
+  const [secs, setSecs] = useState(AUTO_ADVANCE_SECS);
+  const onNextRef = useRef(onNext);
+  onNextRef.current = onNext;
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setSecs((prev) => {
+        if (prev <= 1) {
+          clearInterval(id);
+          onNextRef.current();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const progress = secs / AUTO_ADVANCE_SECS; // 1 → 0
+  const dashOffset = RING_CIRC * (1 - progress);
 
   return (
     <div class="results">
@@ -33,9 +59,27 @@ export function Results({ entry, state, onRestart, onBack }: ResultsProps) {
           <span class="result-label">time</span>
         </div>
       </div>
+
       <div class="results-actions">
         <button class="btn btn-primary" type="button" onClick={onRestart}>
           Retry
+        </button>
+        <button class="btn btn-next" type="button" onClick={onNext}>
+          <span class="btn-next-label">
+            <svg class="countdown-ring" viewBox="0 0 44 44" aria-hidden="true">
+              <circle cx="22" cy="22" r={RING_R} class="ring-track" />
+              <circle
+                cx="22"
+                cy="22"
+                r={RING_R}
+                class="ring-progress"
+                stroke-dasharray={RING_CIRC}
+                stroke-dashoffset={dashOffset}
+              />
+              <text x="22" y="27" class="ring-text">{secs}</text>
+            </svg>
+            {nextEntry.boss}
+          </span>
         </button>
         <button class="btn" type="button" onClick={onBack}>
           Pick another

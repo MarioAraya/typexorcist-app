@@ -382,3 +382,52 @@ body {
 .back-btn {
   align-self: flex-start;
 }
+
+/* ---------- Auto-advance (next verse) ---------- */
+
+.btn-next {
+  border-color: var(--fg-muted);
+  padding: 8px 16px;
+}
+
+.btn-next:hover {
+  border-color: var(--accent);
+}
+
+.btn-next-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+.countdown-ring {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.ring-track {
+  fill: none;
+  stroke: var(--fg-dim);
+  stroke-width: 2.5;
+}
+
+.ring-progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 22px 22px;
+  transition: stroke-dashoffset 0.9s linear;
+}
+
+.ring-text {
+  font-family: var(--mono);
+  font-size: 13px;
+  fill: var(--accent);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}

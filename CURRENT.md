@@ -1,61 +1,55 @@
-# Current development state
+# CURRENT — Textorcist Typing
 
-Last updated: 2026-06-02
+Última sesión: 2026-06-02
 
-## Shipped features
+## En progreso
 
-### Stuck mode (`stuck-mode`)
-Wrong key blocks progress at that character position.
-
-**Behavior:**
-- Wrong key → `stuckKey` set on `TypingState`, cursor stays, `errorCount++` (1 per position)
-- `TypingArea` detects new `stuckKey` → plays Web Audio buzz (sawtooth ~130Hz, 180ms)
-- Stuck char: red ring outline + shiver CSS animation
-- Ghost key (wrong char) shown as small faded label below the stuck char
-- Second wrong key at same position: updates ghost, no new error
-- Correct key while stuck: advance normally, clear stuckKey
-- Backspace while stuck: clears stuckKey without going back
-
-**Files:**
-- `src/lib/types.ts` — `stuckKey: string | null` added to `TypingState`
-- `src/lib/typing-engine.ts` — stuck-mode logic in `applyKeystroke`; accuracy = `keystrokes / (keystrokes + errorCount)`
-- `src/components/TypingArea.tsx` — stuck detection, sound, ghost overlay, `data-stuck` attr
-- `src/styles/app.css` / `theme.css` — stuck ring, shiver animation, ghost key styles
+No hay nada a medias. App v1 completa + features post-v1 todas shippe adas y testeadas.
 
 ---
 
-### Virtual keyboard — Spanish LATAM, keybr.com color scheme
+## Completado esta sesión
 
-**Behavior:**
-- Full 5-row LATAM layout (`Keyboard.tsx`)
-- Finger colors match keybr.com: olive=l-pinky, gold=l-ring, orange=l-middle, slate-blue=l-index, purple=r-index, gold=r-middle, olive=r-ring, bright-green=r-pinky, red=thumb
-- l-index and r-index are **different colors** (slate vs purple)
-- Expected next key: accent highlight + glow hint
-- Physically pressed key: push-down translateY animation
-- `aria-hidden` — decorative, no focus needed
-
-**Files:**
-- `src/components/Keyboard.tsx` — full LATAM layout, `KeyDef` typed, per-finger assignment
-- `src/components/TypingArea.tsx` — passes `expectedKey` + `pressedKey` to `Keyboard`
-- `src/styles/app.css` / `theme.css` — `.kb` layout, 9 distinct finger color vars
-
----
-
-### Enter key support for newline verses
-
-User edit (2026-06-02): `TypingArea.tsx` now maps physical `Enter` → `"\n"` engine key so multi-line verses can be typed with Enter between lines.
-
-**Change:** `onKeyDown` filter extended to accept `"Enter"`; `engineKey = e.key === "Enter" ? "\n" : e.key`.
+- [x] **Scaffold** — Vite 5 + Preact 10 + TS strict, vitest, @testing-library/preact
+- [x] **Data pipeline** — `scripts/fetch-texts.ts` + `parsePoem` parser; `src/data/texts.json` con 10 versos del wiki
+- [x] **Typing engine (puro)** — `createState`, `applyKeystroke`, `computeWpm/Accuracy/Stats` en `src/lib/`; 100% cobertura
+- [x] **TypingArea** — captura de teclas global, spans por char, caret parpadeante sin layout shift
+- [x] **LiveStats HUD** — WPM / acc / errores / tiempo en vivo
+- [x] **TextSelect** — lista de 10 bosses con orden + char count
+- [x] **Results** — stats finales + Retry + Pick another
+- [x] **Routing** — `app.tsx` maneja select → type → results
+- [x] **Tema visual** — dark, mono, keybr-like (dark bg, accent amber, caret parpadeante)
+- [x] **Stuck mode** — tecla incorrecta bloquea cursor; buzz Web Audio; shiver + red ring; ghost key overlay
+- [x] **Virtual keyboard LATAM** — 5 filas, colores keybr.com por dedo; hint expected key; press animation
+- [x] **Enter → `\n`** — versos multi-línea: Enter físico avanza newline en el engine
+- [x] **Tests** — 32 tests: engine (18), TypingArea (9), parsePoem (5); todos pasan
+- [x] **Docs** — SPEC.md criterios marcados `[x]`, open questions resueltas; features.json; CURRENT.md
 
 ---
 
-## Known limitations / next steps
+## Pendiente (próximos pasos sugeridos)
 
-- `color-mix()` requires Chrome 111+ / Firefox 113+ — no fallback for older browsers
-- Keyboard shows primary key labels only; shifted chars (e.g. `!` from `1`) not separately highlighted for expected-key hint
-- No `eslint` config committed — `npm run lint` will fail if added to CI
-- SPEC open question resolved: user chose **Enter required** between verse lines (not flattened to spaces)
+- [ ] **Visual sign-off manual** — recorrer los 10 versos, verificar Enter en saltos de línea, stuck mode en ñ/tildes
+- [ ] **`npm run lint`** — no hay config ESLint; `package.json` tiene el script pero falla sin config. Agregar `.eslintrc` o quitar el script
+- [ ] **`color-mix()` fallback** — requiere Chrome 111+ / Firefox 113+. Si se quiere soporte broader, reemplazar con colores estáticos
+- [ ] **Expected-key hint para shifted chars** — si el verso tiene `!`, el teclado ilumina `1` (correcto físicamente) pero podría confundir
+- [ ] **localStorage best WPM** — out of scope v1, pero lo más pedido como siguiente feature
+- [ ] **Deploy** — no hay config Vercel/CI aún; `npm run build` produce `dist/` listo para static hosting
 
-## Architecture note
+---
 
-`stuckKey` lives in pure engine state (not component state) — fully testable without DOM. Sound and CSS effects are side-effects in `TypingArea` triggered by `stuckKey` transitions.
+## Decisiones tomadas (no en el código)
+
+- **Enter requerido entre líneas** — SPEC open question #2 resuelta: usuario eligió Enter obligatorio, no flatten a espacios
+- **1 error por posición** — accuracy = `keystrokes / (keystrokes + errorCount)`; múltiples intentos erróneos en misma posición no suman errores
+- **Backspace mientras stuck** → desatasca sin retroceder (no retrocede cursor)
+- **`stuckKey` en engine puro** — efecto de sonido y CSS son side-effects en componente, engine solo mantiene estado
+- **Colores keybr.com** — l-index (slate azul) ≠ r-index (púrpura); meñique izq (olive) ≠ meñique der (verde brillante)
+- **`texts.json` commiteado** — wiki API bloqueada en browser vía CORS; fetch solo en build-time
+
+## Notas
+
+- Dev server: `npm run dev` → http://localhost:5173/
+- `npm run fetch-texts` necesita red para regenerar versos (rara vez necesario)
+- `happy-dom` + `@vitest/coverage-v8` agregados como devDeps (no en spec original, necesarios para tests de componente + cobertura)
+- `main` branch directo — no hay PR workflow configurado

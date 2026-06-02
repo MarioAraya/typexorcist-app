@@ -3,6 +3,14 @@ import { TextSelect } from "./components/TextSelect";
 import { TypingArea } from "./components/TypingArea";
 import { Results } from "./components/Results";
 import type { TextEntry, TypingState } from "./lib/types";
+import textsJson from "./data/texts.json";
+
+const entries = textsJson as TextEntry[];
+
+function nextEntry(current: TextEntry): TextEntry {
+  const next = entries.find((e) => e.order === current.order + 1);
+  return next ?? entries[0]; // wrap: after Lilith → Caesar
+}
 
 type View =
   | { name: "select" }
@@ -23,7 +31,6 @@ export function App() {
       {view.name === "type" && (
         <>
           <TypingArea
-            // runId remounts the area on Retry, resetting engine state.
             key={`${view.entry.id}-${view.runId}`}
             text={view.entry.text}
             onComplete={(state) =>
@@ -43,13 +50,13 @@ export function App() {
       {view.name === "results" && (
         <Results
           entry={view.entry}
+          nextEntry={nextEntry(view.entry)}
           state={view.state}
           onRestart={() =>
-            setView({
-              name: "type",
-              entry: view.entry,
-              runId: Date.now(),
-            })
+            setView({ name: "type", entry: view.entry, runId: Date.now() })
+          }
+          onNext={() =>
+            setView({ name: "type", entry: nextEntry(view.entry), runId: 0 })
           }
           onBack={() => setView({ name: "select" })}
         />
