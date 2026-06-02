@@ -30,6 +30,22 @@ describe("applyKeystroke — correct char", () => {
     expect(s.startedAt).toBe(1000);
     expect(s.stuckKey).toBeNull();
   });
+
+  it("newline char in multi-line text advances normally", () => {
+    // Verses contain literal \n — engine treats it as any other char.
+    let s = applyKeystroke(createState("a\nb"), "a", 1000);
+    s = applyKeystroke(s, "\n", 1100);
+    expect(s.entries[1]).toBe("correct");
+    expect(s.cursor).toBe(2);
+    expect(s.stuckKey).toBeNull();
+  });
+
+  it("wrong key on newline char triggers stuck", () => {
+    let s = applyKeystroke(createState("a\nb"), "a", 1000);
+    s = applyKeystroke(s, "x", 1100); // wrong — expected \n
+    expect(s.stuckKey).toBe("x");
+    expect(s.cursor).toBe(1); // didn't advance
+  });
 });
 
 describe("applyKeystroke — stuck mode (wrong key)", () => {

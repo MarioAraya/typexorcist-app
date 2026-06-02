@@ -53,6 +53,36 @@ describe("TypingArea", () => {
     expect(spans[1].dataset.current).toBe("true");
   });
 
+  it("Enter key advances a \\n character in multi-line text", () => {
+    const { container } = render(
+      <TypingArea text={"a\nb"} onComplete={() => {}} />,
+    );
+    fireEvent.keyDown(window, { key: "a" });
+    fireEvent.keyDown(window, { key: "Enter" }); // mapped to \n
+    const spans = charSpans(container);
+    expect(spans[0].dataset.status).toBe("correct");
+    expect(spans[1].dataset.status).toBe("correct");
+    expect(spans[2].dataset.current).toBe("true");
+  });
+
+  it("Enter on wrong char (not \\n) triggers stuck", () => {
+    // text starts with 'a', pressing Enter should get stuck
+    const { container } = render(<TypingArea text="ab" onComplete={() => {}} />);
+    fireEvent.keyDown(window, { key: "Enter" });
+    const span = charSpans(container)[0];
+    expect(span.dataset.stuck).toBe("true");
+    expect(span.dataset.current).toBe("true");
+  });
+
+  it("ghost-key span rendered inside stuck char", () => {
+    const { container } = render(<TypingArea text="ab" onComplete={() => {}} />);
+    fireEvent.keyDown(window, { key: "x" });
+    const stuck = charSpans(container)[0];
+    const ghost = stuck.querySelector(".ghost-key");
+    expect(ghost).not.toBeNull();
+    expect(ghost!.textContent).toBe("x");
+  });
+
   it("calls onComplete with final state when the last char is typed", () => {
     const onComplete = vi.fn();
     render(<TypingArea text="ab" onComplete={onComplete} />);
