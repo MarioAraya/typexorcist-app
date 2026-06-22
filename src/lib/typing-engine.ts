@@ -11,6 +11,7 @@ export function createState(text: string): TypingState {
     startedAt: null,
     completedAt: null,
     stuckKey: null,
+    lookahead: [],
   };
 }
 
@@ -19,8 +20,12 @@ export function createState(text: string): TypingState {
  *
  * Wrong key → stuck: cursor doesn't advance, stuckKey is set.
  * Correct key while stuck → advance, clear stuckKey.
- * Backspace while stuck → clear stuckKey (unstick) without advancing.
+ * Backspace while stuck → clear stuckKey without advancing.
  * Multiple wrong presses at same stuck position: update stuckKey, no new error.
+ *
+ * Soft-error autocorrect: while stuck at position N, if the user types 3
+ * consecutive chars that match positions N+1, N+2, N+3, the stuck position
+ * is auto-advanced as "soft-error" and those 3 positions as "correct".
  *
  * @param key a single printable character, or "Backspace".
  * @param now ms timestamp (Date.now()), used to start/complete timing.
@@ -35,12 +40,11 @@ export function applyKeystroke(
   // ── Already stuck ─────────────────────────────────────────────────────────
   if (state.stuckKey !== null) {
     if (key === "Backspace") {
-      // Unstick without going back (cursor stays; user may try again or backtrack)
-      return { ...state, stuckKey: null };
+      return { ...state, stuckKey: null, lookahead: [] };
     }
+
     const expected = state.text[state.cursor];
     if (key === expected) {
-      // Correct key: advance and clear stuck
       const entries = state.entries.slice();
       entries[state.cursor] = "correct";
       const cursor = state.cursor + 1;
@@ -51,11 +55,40 @@ export function applyKeystroke(
         entries,
         keystrokes: state.keystrokes + 1,
         stuckKey: null,
+        lookahead: [],
         completedAt,
       };
     }
-    // Wrong key again: update ghost, no new error count
-    return { ...state, stuckKey: key };
+
+    // Check if key extends the lookahead sequence (matches N+1+len position)
+    const nextPos = state.cursor + 1 + state.lookahead.length;
+    if (nextPos < state.text.length && key === state.text[nextPos]) {
+      const lookahead = [...state.lookahead, key];
+      if (lookahead.length >= 3) {
+        // Autocorrect: soft-error at cursor, advance through lookahead chars
+        const entries = state.entries.slice();
+        entries[state.cursor] = "soft-error";
+        let cursor = state.cursor + 1;
+        for (const _ch of lookahead) {
+          entries[cursor] = "correct";
+          cursor++;
+        }
+        const completedAt = cursor === state.text.length ? now : null;
+        return {
+          ...state,
+          cursor,
+          entries,
+          keystrokes: state.keystrokes + lookahead.length,
+          stuckKey: null,
+          lookahead: [],
+          completedAt,
+        };
+      }
+      return { ...state, lookahead };
+    }
+
+    // Wrong key: update ghost, reset lookahead, no new error
+    return { ...state, stuckKey: key, lookahead: [] };
   }
 
   // ── Normal (not stuck) ────────────────────────────────────────────────────
@@ -71,7 +104,6 @@ export function applyKeystroke(
   const expected = state.text[state.cursor];
 
   if (key !== expected) {
-    // Wrong key → get stuck (1 error per position)
     return {
       ...state,
       stuckKey: key,
@@ -116,7 +148,10 @@ export function computeAccuracy(
 
 /** Derive live stats from state at time `now`. */
 export function computeStats(state: TypingState, now: number): Stats {
-  const correctChars = state.entries.filter((e) => e === "correct").length;
+  // soft-error chars count toward WPM (autocorrect advanced them)
+  const correctChars = state.entries.filter(
+    (e) => e === "correct" || e === "soft-error",
+  ).length;
   const end = state.completedAt ?? now;
   const elapsedMs = state.startedAt === null ? 0 : end - state.startedAt;
 

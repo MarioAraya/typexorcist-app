@@ -4,6 +4,7 @@
     "boss": "Caesar the Thief",
     "order": 1,
     "characterCount": 75,
+    "category": "verse",
     "text": "shut up\nredeem yourself at once\nwretched soul cease your existence of crime"
   },
   {
@@ -11,6 +12,7 @@
     "boss": "Magda the Possessed",
     "order": 2,
     "characterCount": 202,
+    "category": "verse",
     "text": "saint michael the archangel\ndefend us in our battle against the darkness\nagainst powers and the spirits of evil in the high places\nfor the powers granted to me i banish you monster from this vessel amen"
   },
   {
@@ -18,6 +20,7 @@
     "boss": "Matthew the Gangster",
     "order": 3,
     "characterCount": 315,
+    "category": "verse",
     "text": "witness the cross of the lord flee away ye hostiles\nmay thy mercy o lord rest upon us for we have hope\nthe lion of the tribe of judah the root of david hath conquered\nwe cast you out every unclean spirit every satanic power and onslaught\ncursed dragon we adjure you may the lord be with you and with thy spirit amen"
   },
   {
@@ -25,6 +28,7 @@
     "boss": "Enoch Varg The Devil's Son",
     "order": 4,
     "characterCount": 426,
+    "category": "verse",
     "text": "behold the ancient enemy and murderer strongly raises his head\nfight the lord battles with the undefeated army of the angels\nas once thou didst fight the first apostate and he prevailed not\nwhere the see of peter has been settled for the light of the gentiles\nwhen the great behemoth was cast out the serpent called the devil seduced the world\npray the god of peace to crush satan may he no more be able to harm innocents amen"
   },
   {
@@ -32,6 +36,7 @@
     "boss": "Mother Superior",
     "order": 5,
     "characterCount": 371,
+    "category": "verse",
     "text": "in nomine dei patris omnipotentis exorcizo te\net in nomine jesu christi et in virtute spiritus sancti\nut descedas ab hoc plasmate dei et quod dominus noster\nad templum sanctum suum vocare est ut fiat templum dei vivi\ncrux sacra sit mihi lux nunquam draco sit mihi dux vade retro satana\nego te linio oleo salutis in christo jesu domino nostro ut habeas vitam aeternam amen"
   },
   {
@@ -39,6 +44,7 @@
     "boss": "Ray's Master",
     "order": 6,
     "characterCount": 533,
+    "category": "verse",
     "text": "the sacred sign of the cross the glorious mother of god commands you\nregna terrae cantata deo psallite cernunnos regna terrae cantata dea psallite aradia\ncaeli deus humiliter majestati gloriae tuae supplicamus ut ab omni infernalium spirituum potestate\nab insidiis diaboli libera nos dominates ut coven tuam secura tibi libertate servire facias te rogamus audi nos\nterribilis deus sanctuario suo cernunnos ipse truderit virtutem plebi suae aradia ipse fortitudinem plebi suae\n\nmay his soul through the mercy of god rest in peace amen"
   },
   {
@@ -46,6 +52,7 @@
     "boss": "Head Guard Furius",
     "order": 7,
     "characterCount": 542,
+    "category": "verse",
     "text": "begone satan master of all deceit and enemy of human salvation\nprinceps gloriosissime caelestis militiae sancte michael archangele defende nos\nveni in auxiuilm hominum quos deus crevati ineilaibrexetmens et ad inanimge suae fecti\nadesto itaque dux invictissime populo dei contra irrumpentes spirituales nequitias et fac victoriam\nubi sdese ptire et ctardhae veisrtait ad lcmue gnemtui ctsttiouna est ibi tounhrm pnetsouru asnooitnaimbi\nsed projectus est draco ille magnus sspener ausuqnit qiu vctuaro sanaast qiu seuticd usvirmune omebr amen."
   },
   {
@@ -53,6 +60,7 @@
     "boss": "Cardinal",
     "order": 8,
     "characterCount": 532,
+    "category": "verse",
     "text": "in the name and by the power of our lord jesus christ we chant\nmay you be snatched away from this fiend and redeemed by the divine lamb\ntransfiguratus in angelum lucis c-um tota malignorum spirituum caterva late circuit\necclesiam agni immaculati sponsam faverrimi hostes repleverunt amaritudinibus inebriarunt absinthio\nvirus nequitiae suae tamquam flumen immundissimum draco maleficus transfundit in homines depravatos mente\nut in ea deleat nomen dei ad aeternae gloriae coronam destinatas furetur mactet ac perdat ininteritum amen"
   },
   {
@@ -60,6 +68,7 @@
     "boss": "Laurentius IV",
     "order": 9,
     "characterCount": 524,
+    "category": "verse",
     "text": "vade satana inventor et magister omnis fallacie hostis humanae\nda locum ecclesiae uni sanctae quam christus ipse acquisivit sanguine suo\nhumiliare sub potenti manu dei contremisce a nobis sancto et terribili nomine jesu\nquem inferi tremunt cui virtutles subjectae sunt quem seraphim seraphim indefessis vocibus audant\ndicentes sanctus dominue deus sabaoth domine elxaudi orationem meam et camor meus ad te veniat\ngloriae tuae supplicamus ut ab omni infernalium spiritum potestate laqueo deceptione nos potenter liberare amen"
   },
   {
@@ -67,6 +76,87 @@
     "boss": "Lilith",
     "order": 10,
     "characterCount": 559,
+    "category": "verse",
     "text": "exsurgat deus et dissipentur inimici ejus et fugiant qui oderunt eum a facie ejus\n\njudica domine nocentes me expugna impugnantes me confundantur quaerentes animam meam\nquoniam gratis absconderunt mihi interitum laquei sui supervacue exprobaverunt animam meam\nsicut deficit fumus deficiant sicut fluit cera a facie ignis sic pereant peccatores a facie dei\navertantur retorsum et confundantur cogitantes mahi mala fiant tamquam palvis ante faciem venti\ngloria patri et filio et spiritus sancto sicut erat in principio et nunc et semper in saecula seculorum amen"
+  },
+  {
+    "id": "daily-standup",
+    "boss": "The Scrum Master",
+    "order": 11,
+    "characterCount": 88,
+    "category": "dev",
+    "text": "yesterday i merged the auth refactor pr\ntoday i am fixing a flaky test in ci\nno blockers"
+  },
+  {
+    "id": "on-call-alert",
+    "boss": "The On-Call SRE",
+    "order": 12,
+    "characterCount": 130,
+    "category": "dev",
+    "text": "p0 alert api gateway returning 503 on all endpoints\nrolling back to v2.4.1 now\npaging oncall team\neta for recovery fifteen minutes"
+  },
+  {
+    "id": "pr-review",
+    "boss": "The PR Reviewer",
+    "order": 13,
+    "characterCount": 179,
+    "category": "dev",
+    "text": "left a few comments mainly around error handling in the retry logic\nconsider extracting the validation helper into its own module\nthe happy path looks solid to me\napproved merging"
+  },
+  {
+    "id": "retro",
+    "boss": "The Scrum Facilitator",
+    "order": 14,
+    "characterCount": 204,
+    "category": "dev",
+    "text": "what went well this sprint we shipped the new dashboard on time\nteam collaboration was excellent\nwhat could improve we need better estimation for infra tasks\naction item add a mid-sprint sync on thursdays"
+  },
+  {
+    "id": "tech-interview",
+    "boss": "The Hiring Manager",
+    "order": 15,
+    "characterCount": 248,
+    "category": "dev",
+    "text": "can you walk me through your approach to this problem\ni would clarify the requirements first\nthen sketch a brute force solution before optimizing\na hash map brings us from quadratic to linear time\nshall i code it up or walk through edge cases first"
+  },
+  {
+    "id": "deploy-pipeline",
+    "boss": "The DevOps Lead",
+    "order": 16,
+    "characterCount": 179,
+    "category": "dev",
+    "text": "build passed all unit tests green\nrunning integration tests against staging\nsmoke tests passed promoting to production\nmonitoring dashboards for fifteen minutes\nclosing the ticket"
+  },
+  {
+    "id": "lgtm",
+    "boss": "The Senior Dev",
+    "order": 17,
+    "characterCount": 155,
+    "category": "dev",
+    "text": "looks good to me nice cleanup on the service layer\nthe test coverage is solid\none nit the variable name could be more descriptive but not blocking\napproved"
+  },
+  {
+    "id": "arch-decision",
+    "boss": "The Staff Engineer",
+    "order": 18,
+    "characterCount": 316,
+    "category": "dev",
+    "text": "i think we should move the session store to redis for horizontal scaling\nright now each instance has its own in-memory cache which breaks sticky sessions\nthe migration is straightforward since we already abstract the cache layer\nwe can roll it out gradually using feature flags to minimize risk during the transition"
+  },
+  {
+    "id": "postmortem",
+    "boss": "The Incident Commander",
+    "order": 19,
+    "characterCount": 375,
+    "category": "dev",
+    "text": "root cause was a missing index on the orders table\nthe slow query caused connection pool exhaustion which cascaded to the payment service\ntimeline at fourteen hundred hours database cpu spiked to ninety percent\nat fifteen hundred hours index added via hot migration full recovery confirmed\naction items add query performance alerts and review all tables over one million rows"
+  },
+  {
+    "id": "sprint-planning",
+    "boss": "The Product Manager",
+    "order": 20,
+    "characterCount": 225,
+    "category": "dev",
+    "text": "this sprint we are committing to the new onboarding flow and the api rate limiter\npointing story one at five points and story two at three\ndo we have designs ready yes they were approved yesterday\nlets move to the next ticket"
   }
 ]

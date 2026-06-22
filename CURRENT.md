@@ -1,55 +1,68 @@
 # CURRENT — Textorcist Typing
 
-Última sesión: 2026-06-02
+Última sesión: 2026-06-22
 
 ## En progreso
 
-No hay nada a medias. App v1 completa + features post-v1 todas shippe adas y testeadas.
+### Verificar paneles flotantes en browser
+
+`DraggablePanel` implementado y con typecheck limpio. Sin verificación visual en browser — pendiente confirmar que drag/escala/pausa funcionan.
+
+**Contexto:**
+- Drag funciona desde cualquier parte del panel con threshold 5px
+- Cruz `✛` aparece en hover bottom-right
+- Rueda escala 0.4×–2.5×, doble clic resetea
+- Posición y escala persisten en `localStorage` (`panel:typing-text`, `panel:keyboard`)
+- Pausa: overlay blur cuando el usuario hace clic fuera del área o alt-tab; retoma con Enter o clic
+
+**Pendiente de verificar en browser:**
+1. ¿Se ve la cruz `✛` al hacer hover sobre texto y teclado?
+2. ¿El arrastre mueve el panel?
+3. ¿La rueda de 2 dedos escala?
+4. ¿Al doble clic vuelve a posición original?
+5. ¿El overlay de pausa aparece después de tipear y hacer clic afuera?
 
 ---
 
-## Completado esta sesión
+## Completado (sesiones previas, sin commitear)
 
-- [x] **Scaffold** — Vite 5 + Preact 10 + TS strict, vitest, @testing-library/preact
-- [x] **Data pipeline** — `scripts/fetch-texts.ts` + `parsePoem` parser; `src/data/texts.json` con 10 versos del wiki
-- [x] **Typing engine (puro)** — `createState`, `applyKeystroke`, `computeWpm/Accuracy/Stats` en `src/lib/`; 100% cobertura
-- [x] **TypingArea** — captura de teclas global, spans por char, caret parpadeante sin layout shift
-- [x] **LiveStats HUD** — WPM / acc / errores / tiempo en vivo
-- [x] **TextSelect** — lista de 10 bosses con orden + char count
-- [x] **Results** — stats finales + Retry + Pick another
-- [x] **Routing** — `app.tsx` maneja select → type → results
-- [x] **Tema visual** — dark, mono, keybr-like (dark bg, accent amber, caret parpadeante)
-- [x] **Stuck mode** — tecla incorrecta bloquea cursor; buzz Web Audio; shiver + red ring; ghost key overlay
-- [x] **Virtual keyboard LATAM** — 5 filas, colores keybr.com por dedo; hint expected key; press animation
-- [x] **Enter → `\n`** — versos multi-línea: Enter físico avanza newline en el engine
-- [x] **Tests** — 32 tests: engine (18), TypingArea (9), parsePoem (5); todos pasan
-- [x] **Docs** — SPEC.md criterios marcados `[x]`, open questions resueltas; features.json; CURRENT.md
+- [x] **`DraggablePanel` componente** — `src/components/DraggablePanel.tsx`; drag desde panel completo, threshold 5px, wheel passive:false, localStorage, refs estables
+- [x] **Cruz `✛` en hover** — `position: absolute; bottom: 8px; right: 8px`; `cursor: grab/grabbing`; desaparece mientras arrastra
+- [x] **Pausa por pérdida de foco** — click fuera de `.typing-area` o `window.blur` → overlay blur; timer se congela; retoma con Enter o clic
+- [x] **Layout home 2 columnas** — `.sections-grid { grid-template-columns: 1fr 1fr }` — categorías lado a lado en pantalla
+- [x] **Ítems de lista más compactos** — padding reducido, fuentes reducidas
+- [x] **`progress.ts`** — nuevo archivo untracked en `src/lib/`
+- [x] **`IDEAS.md` creado** — backlog completo: categorías IT/tech, diseño del clon Typing of the Dead, otras features
 
----
+## Pendiente (próximos pasos inmediatos)
 
-## Pendiente (próximos pasos sugeridos)
-
-- [ ] **Visual sign-off manual** — recorrer los 10 versos, verificar Enter en saltos de línea, stuck mode en ñ/tildes
-- [ ] **`npm run lint`** — no hay config ESLint; `package.json` tiene el script pero falla sin config. Agregar `.eslintrc` o quitar el script
-- [ ] **`color-mix()` fallback** — requiere Chrome 111+ / Firefox 113+. Si se quiere soporte broader, reemplazar con colores estáticos
-- [ ] **Expected-key hint para shifted chars** — si el verso tiene `!`, el teclado ilumina `1` (correcto físicamente) pero podría confundir
-- [ ] **localStorage best WPM** — out of scope v1, pero lo más pedido como siguiente feature
-- [ ] **Deploy** — no hay config Vercel/CI aún; `npm run build` produce `dist/` listo para static hosting
+- [ ] **Verificar paneles en browser** — arrancar `npm run dev`, confirmar drag/escala/pausa funcionan
+- [ ] **Commitear sesión** — todo sin commit; `DraggablePanel.tsx`, `progress.ts`, `TypingArea.tsx`, `app.css`, `TextSelect.tsx`, `CURRENT.md`, `IDEAS.md`
+- [ ] **Categorías nuevas de textos** — agregar entradas `git`, `bash`, `postmortem` a `texts.json` (ver `IDEAS.md`)
+- [ ] **Clon Typing of the Dead** — diseño completo en `IDEAS.md`; MVP estimado 2 días
+- [ ] **ESLint** — no hay `.eslintrc`; `npm run lint` fallaría; agregar config o quitar script de `package.json`
+- [ ] **Deploy** — `npm run build` produce `dist/`; sin CI/Vercel configurado
 
 ---
 
-## Decisiones tomadas (no en el código)
+## Decisiones tomadas
 
-- **Enter requerido entre líneas** — SPEC open question #2 resuelta: usuario eligió Enter obligatorio, no flatten a espacios
-- **1 error por posición** — accuracy = `keystrokes / (keystrokes + errorCount)`; múltiples intentos erróneos en misma posición no suman errores
-- **Backspace mientras stuck** → desatasca sin retroceder (no retrocede cursor)
-- **`stuckKey` en engine puro** — efecto de sonido y CSS son side-effects en componente, engine solo mantiene estado
-- **Colores keybr.com** — l-index (slate azul) ≠ r-index (púrpura); meñique izq (olive) ≠ meñique der (verde brillante)
-- **`texts.json` commiteado** — wiki API bloqueada en browser vía CORS; fetch solo en build-time
+- **Drag desde panel completo, no solo handle** — threshold 5px evita drags accidentales al tipear/clickear
+- **Cruz en hover, no siempre visible** — menos ruido visual; keybr.com hace lo mismo
+- **`position: fixed` para overlay de pausa** — cubre toda la pantalla aunque los paneles estén desplazados
+- **Home en 2 columnas** — las 20+ entradas caben en pantalla sin scroll
+- **Paneles con `transformOrigin: '50% 0'`** — escala desde arriba del panel, crece hacia abajo
 
-## Notas
+## Ideas en pipeline (ver IDEAS.md)
+
+- **Categorías IT**: `git`, `bash`, `postmortem`, `jira`, `adr`, `errors`, `devops`, `security`
+- **Clon Typing of the Dead**: zombies CSS + game loop `requestAnimationFrame` + oleadas
+- **Features app actual**: modo error-cero, leaderboard local, stats por letra, resaltado por dedo
+
+## Notas técnicas
 
 - Dev server: `npm run dev` → http://localhost:5173/
-- `npm run fetch-texts` necesita red para regenerar versos (rara vez necesario)
-- `happy-dom` + `@vitest/coverage-v8` agregados como devDeps (no en spec original, necesarios para tests de componente + cobertura)
-- `main` branch directo — no hay PR workflow configurado
+- `wheel` event usa `addEventListener` manual `{ passive: false }` — necesario para `preventDefault()`
+- Tests: 38 pasando — `npm run test`
+- `main` branch directo, sin PR workflow
+- 658 líneas de cambios sin commitear (11 archivos)

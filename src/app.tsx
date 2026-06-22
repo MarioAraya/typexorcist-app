@@ -3,13 +3,18 @@ import { TextSelect } from "./components/TextSelect";
 import { TypingArea } from "./components/TypingArea";
 import { Results } from "./components/Results";
 import type { TextEntry, TypingState } from "./lib/types";
+import { computeStats } from "./lib/typing-engine";
+import { loadProgress, saveResult } from "./lib/progress";
+import type { ProgressMap } from "./lib/progress";
 import textsJson from "./data/texts.json";
 
 const entries = textsJson as TextEntry[];
 
 function nextEntry(current: TextEntry): TextEntry {
-  const next = entries.find((e) => e.order === current.order + 1);
-  return next ?? entries[0]; // wrap: after Lilith → Caesar
+  const cat = current.category ?? "verse";
+  const pool = entries.filter((e) => (e.category ?? "verse") === cat);
+  const next = pool.find((e) => e.order === current.order + 1);
+  return next ?? pool[0];
 }
 
 type View =
@@ -19,32 +24,29 @@ type View =
 
 export function App() {
   const [view, setView] = useState<View>({ name: "select" });
+  const [progress, setProgress] = useState<ProgressMap>(() => loadProgress());
 
   return (
     <main class="app">
       {view.name === "select" && (
         <TextSelect
+          progress={progress}
           onSelect={(entry) => setView({ name: "type", entry, runId: 0 })}
         />
       )}
 
       {view.name === "type" && (
-        <>
-          <TypingArea
-            key={`${view.entry.id}-${view.runId}`}
-            text={view.entry.text}
-            onComplete={(state) =>
-              setView({ name: "results", entry: view.entry, state })
-            }
-          />
-          <button
-            class="btn btn-ghost back-btn"
-            type="button"
-            onClick={() => setView({ name: "select" })}
-          >
-            ← back
-          </button>
-        </>
+        <TypingArea
+          key={`${view.entry.id}-${view.runId}`}
+          text={view.entry.text}
+          entry={view.entry}
+          onBack={() => setView({ name: "select" })}
+          onComplete={(state) => {
+            const stats = computeStats(state, Date.now());
+            setProgress(saveResult(view.entry.id, stats.wpm, stats.accuracy));
+            setView({ name: "results", entry: view.entry, state });
+          }}
+        />
       )}
 
       {view.name === "results" && (

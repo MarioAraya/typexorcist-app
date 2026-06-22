@@ -1,34 +1,65 @@
 import type { TextEntry } from "../lib/types";
+import type { ProgressMap } from "../lib/progress";
 import texts from "../data/texts.json";
 
 interface TextSelectProps {
+  progress: ProgressMap;
   onSelect: (entry: TextEntry) => void;
 }
 
+const CATEGORY_LABELS: Record<string, string> = {
+  verse: "Game: The Textorcist",
+  dev: "Dev Corporate World",
+};
+
 const entries = texts as TextEntry[];
 
-export function TextSelect({ onSelect }: TextSelectProps) {
+const categories = [...new Set(entries.map((e) => e.category ?? "verse"))];
+const grouped = categories.map((cat) => ({
+  category: cat,
+  label: CATEGORY_LABELS[cat] ?? cat,
+  entries: entries.filter((e) => (e.category ?? "verse") === cat),
+}));
+
+export function TextSelect({ progress, onSelect }: TextSelectProps) {
   return (
     <div class="text-select">
       <header class="select-header">
-        <h1 class="title">The Textorcist</h1>
-        <p class="subtitle">Type the exorcism. Pick a verse.</p>
+        <h1 class="title">Touch-typing-training</h1>
+        <p class="subtitle">Pick a text. Start typing.</p>
       </header>
-      <ul class="boss-list">
-        {entries.map((entry) => (
-          <li key={entry.id}>
-            <button
-              class="boss-item"
-              type="button"
-              onClick={() => onSelect(entry)}
-            >
-              <span class="boss-order">{String(entry.order).padStart(2, "0")}</span>
-              <span class="boss-name">{entry.boss}</span>
-              <span class="boss-count">{entry.characterCount} chars</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div class="sections-grid">
+      {grouped.map(({ category, label, entries: group }) => (
+        <section key={category} class="text-section">
+          <h2 class="section-label">{label}</h2>
+          <ul class="boss-list">
+            {group.map((entry) => {
+              const done = progress[entry.id];
+              return (
+                <li key={entry.id}>
+                  <button
+                    class={`boss-item${done ? " boss-item--done" : ""}`}
+                    type="button"
+                    onClick={() => onSelect(entry)}
+                  >
+                    <span class="boss-order">{String(entry.order).padStart(2, "0")}</span>
+                    <span class="boss-name">{entry.boss}</span>
+                    {done ? (
+                      <span class="boss-progress">
+                        <span class="boss-wpm">{done.wpm} wpm</span>
+                        <span class="boss-acc">{done.accuracy}%</span>
+                      </span>
+                    ) : (
+                      <span class="boss-count">{entry.characterCount} chars</span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      </div>
     </div>
   );
 }

@@ -14,6 +14,7 @@ interface KeyDef {
   keys: string[];
   finger: Finger;
   width?: number;
+  modifier?: true;
 }
 
 // ── Layout rows (Spanish LATAM) ───────────────────────────────────────────────
@@ -35,11 +36,11 @@ const ROW1: KeyDef[] = [
   { label: "0=",  keys: ["0","="],     finger: "r-pinky" },
   { label: "'?",  keys: ["'","?"],     finger: "r-pinky" },
   { label: "¿¡",  keys: ["¿","¡"],     finger: "r-pinky" },
-  { label: "⌫",   keys: ["Backspace"], finger: "r-pinky", width: 2 },
+  { label: "⌫",   keys: ["Backspace"], finger: "r-pinky", width: 2, modifier: true },
 ];
 
 const ROW2: KeyDef[] = [
-  { label: "Tab",  keys: ["Tab"],      finger: "l-pinky", width: 1.5 },
+  { label: "Tab",  keys: ["Tab"],      finger: "l-pinky", width: 1.5, modifier: true },
   { label: "Q",    keys: ["q","Q"],    finger: "l-pinky" },
   { label: "W",    keys: ["w","W"],    finger: "l-ring" },
   { label: "E",    keys: ["e","E"],    finger: "l-middle" },
@@ -52,11 +53,11 @@ const ROW2: KeyDef[] = [
   { label: "P",    keys: ["p","P"],    finger: "r-pinky" },
   { label: "´`",   keys: ["´","`"],    finger: "r-pinky" },
   { label: "+*",   keys: ["+","*"],    finger: "r-pinky" },
-  { label: "↵",    keys: ["Enter"],    finger: "r-pinky", width: 1.5 },
+  { label: "↵",    keys: ["Enter"],    finger: "r-pinky", width: 1.5, modifier: true },
 ];
 
 const ROW3: KeyDef[] = [
-  { label: "Caps", keys: ["CapsLock"], finger: "l-pinky", width: 1.75 },
+  { label: "Caps", keys: ["CapsLock"], finger: "l-pinky", width: 1.75, modifier: true },
   { label: "A",    keys: ["a","A"],    finger: "l-pinky" },
   { label: "S",    keys: ["s","S"],    finger: "l-ring" },
   { label: "D",    keys: ["d","D"],    finger: "l-middle" },
@@ -72,7 +73,7 @@ const ROW3: KeyDef[] = [
 ];
 
 const ROW4: KeyDef[] = [
-  { label: "⇧",   keys: ["Shift"],    finger: "l-pinky", width: 2.25 },
+  { label: "⇧",   keys: ["Shift"],    finger: "l-pinky", width: 2.25, modifier: true },
   { label: "Z",   keys: ["z","Z"],    finger: "l-pinky" },
   { label: "X",   keys: ["x","X"],    finger: "l-ring" },
   { label: "C",   keys: ["c","C"],    finger: "l-middle" },
@@ -83,15 +84,15 @@ const ROW4: KeyDef[] = [
   { label: ",;",  keys: [",",";"],    finger: "r-middle" },
   { label: ".:",  keys: [".",":"],    finger: "r-ring" },
   { label: "-_",  keys: ["-","_"],    finger: "r-pinky" },
-  { label: "⇧",   keys: ["Shift"],    finger: "r-pinky", width: 2.75 },
+  { label: "⇧",   keys: ["Shift"],    finger: "r-pinky", width: 2.75, modifier: true },
 ];
 
 const ROW5: KeyDef[] = [
-  { label: "Ctrl",  keys: ["Control"],  finger: "l-pinky", width: 1.5 },
-  { label: "Alt",   keys: ["Alt"],      finger: "l-thumb", width: 1.5 },
-  { label: " ",     keys: [" "],        finger: "thumb",   width: 7 },
-  { label: "AltGr", keys: ["AltGraph"], finger: "r-thumb", width: 1.5 },
-  { label: "Ctrl",  keys: ["Control"],  finger: "r-pinky", width: 1.5 },
+  { label: "Ctrl",  keys: ["Control"],  finger: "l-pinky", width: 1.5, modifier: true },
+  { label: "Alt",   keys: ["Alt"],      finger: "l-thumb", width: 1.5, modifier: true },
+  { label: " ",     keys: [" "],        finger: "thumb",   width: 7,   modifier: true },
+  { label: "AltGr", keys: ["AltGraph"], finger: "r-thumb", width: 1.5, modifier: true },
+  { label: "Ctrl",  keys: ["Control"],  finger: "r-pinky", width: 1.5, modifier: true },
 ];
 
 const ROWS = [ROW1, ROW2, ROW3, ROW4, ROW5];
@@ -123,6 +124,7 @@ export function Keyboard({ expectedKey, pressedKey }: KeyboardProps) {
                 key={ki}
                 class="kb-key"
                 data-finger={k.finger}
+                data-modifier={k.modifier ? "true" : "false"}
                 data-expected={isExpected ? "true" : "false"}
                 data-pressed={isPressed ? "true" : "false"}
                 style={k.width ? `flex: ${k.width}` : undefined}

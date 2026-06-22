@@ -33,4 +33,8 @@
   --stuck-bg:   rgba(255, 80, 80, 0.18);
   --stuck-ring: #ff5050;
   --ghost-fg:   rgba(255, 80, 80, 0.55);
+
+  /* Soft-error (autocorrected char) */
+  --soft-error:    #ff9999;
+  --soft-error-bg: rgba(255, 153, 153, 0.08);
 }

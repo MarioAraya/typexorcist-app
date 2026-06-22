@@ -1,4 +1,4 @@
-export type CharStatus = "pending" | "correct" | "incorrect";
+export type CharStatus = "pending" | "correct" | "incorrect" | "soft-error";
 
 export interface TypingState {
   /** The full target text the user must type. */
@@ -21,6 +21,11 @@ export interface TypingState {
    * Must press the correct key to advance; Backspace unsticks.
    */
   stuckKey: string | null;
+  /**
+   * Chars typed while stuck that match subsequent positions (N+1, N+2, …).
+   * When length reaches 3 the stuck char is auto-advanced as "soft-error".
+   */
+  lookahead: string[];
 }
 
 export interface Stats {
@@ -37,4 +42,5 @@ export interface TextEntry {
   order: number;
   characterCount: number;
   text: string;
+  category?: string;
 }
