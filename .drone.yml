@@ -1,0 +1,62 @@
+---
+kind: pipeline
+type: docker
+name: test
+
+trigger:
+  event:
+    - push
+    - pull_request
+
+steps:
+  - name: unit-tests
+    image: node:20-alpine
+    commands:
+      - npm ci --prefer-offline
+      - npm test
+
+---
+kind: pipeline
+type: docker
+name: deploy-typing-app
+
+trigger:
+  branch:
+    - main
+  event:
+    - push
+    - custom
+
+steps:
+  - name: build-and-push
+    image: plugins/docker
+    settings:
+      repo: 192.168.0.103:5000/maaya/typing-app
+      registry: 192.168.0.103:5000
+      insecure: true
+      tags:
+        - latest
+        - ${DRONE_COMMIT_SHA:0:8}
+
+  - name: deploy
+    image: appleboy/drone-ssh
+    settings:
+      host: 192.168.0.104
+      username: maaya
+      key:
+        from_secret: ssh_key
+      script:
+        - docker pull 192.168.0.103:5000/maaya/typing-app:latest
+        - docker stop typing-app || true
+        - docker rm typing-app || true
+        - docker run -d --name typing-app
+            --network traefik-net
+            --restart unless-stopped
+            --label "traefik.enable=true"
+            --label "traefik.http.routers.typing.rule=Host(\`typing.lab\`)"
+            --label "traefik.http.routers.typing.entrypoints=websecure"
+            --label "traefik.http.routers.typing.tls=true"
+            --label "traefik.http.services.typing.loadbalancer.server.port=80"
+            192.168.0.103:5000/maaya/typing-app:latest
+    depends_on:
+      - build-and-push
