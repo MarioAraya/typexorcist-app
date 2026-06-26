@@ -1,68 +1,74 @@
 # CURRENT — Textorcist Typing
 
-Última sesión: 2026-06-22
+Última sesión: 2026-06-25
 
 ## En progreso
 
-### Verificar paneles flotantes en browser
+### Cambios de UI sin commitear
 
-`DraggablePanel` implementado y con typecheck limpio. Sin verificación visual en browser — pendiente confirmar que drag/escala/pausa funcionan.
+Cuatro archivos modificados listos para commit. Cambios verificados con `git diff`:
 
-**Contexto:**
-- Drag funciona desde cualquier parte del panel con threshold 5px
-- Cruz `✛` aparece en hover bottom-right
-- Rueda escala 0.4×–2.5×, doble clic resetea
-- Posición y escala persisten en `localStorage` (`panel:typing-text`, `panel:keyboard`)
-- Pausa: overlay blur cuando el usuario hace clic fuera del área o alt-tab; retoma con Enter o clic
+**`src/components/Keyboard.tsx`**
+- Prop `homing?: true` en `KeyDef`
+- F y J marcadas como homing keys (`data-homing="true"`)
 
-**Pendiente de verificar en browser:**
-1. ¿Se ve la cruz `✛` al hacer hover sobre texto y teclado?
-2. ¿El arrastre mueve el panel?
-3. ¿La rueda de 2 dedos escala?
-4. ¿Al doble clic vuelve a posición original?
-5. ¿El overlay de pausa aparece después de tipear y hacer clic afuera?
+**`src/styles/app.css`**
+- Saturación de teclas por dedo: 18% → 45% (más vívido, estilo keybr)
+- Tecla expected: ya no rellena — ahora muestra ring inset + glow sutil
+- Tecla pressed: fondo negro `#111` + texto blanco (cualquier tecla)
+- Home-row bumps: punto negro `::after` en F y J
+
+**`src/components/TypingArea.tsx`**
+- Fix: `setPressedKey(e.key)` se mueve ANTES del guard de focus → la tecla se refleja en el teclado virtual incluso cuando no hay foco activo
+
+**`IDEAS.md`**
+- Sección "Temas de color" agregada: Light, Yellow, Coffee con paletas CSS vars y plan de implementación
+
+**Pendiente antes de continuar:**
+1. Commitear estos cambios (`Keyboard.tsx`, `TypingArea.tsx`, `app.css`, `IDEAS.md`)
+2. Verificar en browser: saturación de colores, ring de expected key, pressed key negro, bumps de F/J
 
 ---
 
-## Completado (sesiones previas, sin commitear)
+## Completado sesiones anteriores
 
-- [x] **`DraggablePanel` componente** — `src/components/DraggablePanel.tsx`; drag desde panel completo, threshold 5px, wheel passive:false, localStorage, refs estables
-- [x] **Cruz `✛` en hover** — `position: absolute; bottom: 8px; right: 8px`; `cursor: grab/grabbing`; desaparece mientras arrastra
-- [x] **Pausa por pérdida de foco** — click fuera de `.typing-area` o `window.blur` → overlay blur; timer se congela; retoma con Enter o clic
-- [x] **Layout home 2 columnas** — `.sections-grid { grid-template-columns: 1fr 1fr }` — categorías lado a lado en pantalla
-- [x] **Ítems de lista más compactos** — padding reducido, fuentes reducidas
-- [x] **`progress.ts`** — nuevo archivo untracked en `src/lib/`
-- [x] **`IDEAS.md` creado** — backlog completo: categorías IT/tech, diseño del clon Typing of the Dead, otras features
+- [x] **7 textos bíblicos nuevos** — `src/data/texts.json` orders 21-27, EN y ES — commit `d79c3af`
+- [x] **Dockerfile + nginx.conf** — build multistage Vite → nginx:alpine — commit `32fb662`
+- [x] **`.drone.yml`** — pipeline test + deploy-typing-app (solo main) — commit `32fb662`
+- [x] **Repo en Gitea** — `http://gitea.lab/maaya/typing-app`
+- [x] **Drone CI activado** — build success; app en `https://typing.lab`
+- [x] **`DEPLOY.md`** — guía completa con checklist y plantillas — commit `fe7efdc`
 
 ## Pendiente (próximos pasos inmediatos)
 
-- [ ] **Verificar paneles en browser** — arrancar `npm run dev`, confirmar drag/escala/pausa funcionan
-- [ ] **Commitear sesión** — todo sin commit; `DraggablePanel.tsx`, `progress.ts`, `TypingArea.tsx`, `app.css`, `TextSelect.tsx`, `CURRENT.md`, `IDEAS.md`
-- [ ] **Categorías nuevas de textos** — agregar entradas `git`, `bash`, `postmortem` a `texts.json` (ver `IDEAS.md`)
+- [ ] **Commitear cambios UI pendientes** — Keyboard, TypingArea, app.css, IDEAS.md
+- [ ] **Verificar en browser** — saturación teclas, expected ring, pressed negro, home bumps F/J
+- [ ] **Temas de color** — implementar Light/Yellow/Coffee con `data-theme` en `<html>`, CSS vars, picker en header, `localStorage`
+- [ ] **Categorías de texto nuevas** — git, bash, postmortem, jira (ver `IDEAS.md`)
 - [ ] **Clon Typing of the Dead** — diseño completo en `IDEAS.md`; MVP estimado 2 días
-- [ ] **ESLint** — no hay `.eslintrc`; `npm run lint` fallaría; agregar config o quitar script de `package.json`
-- [ ] **Deploy** — `npm run build` produce `dist/`; sin CI/Vercel configurado
+- [ ] **ESLint** — sin `.eslintrc`; agregar config o quitar script de `package.json`
 
----
+## Infraestructura homelab
+
+| Servicio | URL |
+|----------|-----|
+| App en prod | `https://typing.lab` |
+| Gitea repo | `http://gitea.lab/maaya/typing-app` |
+| Drone CI | `https://drone.lab` |
+
+Deploy automático: push a `main` → Drone build → imagen en `registry.lab` → SSH deploy a `192.168.0.104`.
 
 ## Decisiones tomadas
 
-- **Drag desde panel completo, no solo handle** — threshold 5px evita drags accidentales al tipear/clickear
-- **Cruz en hover, no siempre visible** — menos ruido visual; keybr.com hace lo mismo
-- **`position: fixed` para overlay de pausa** — cubre toda la pantalla aunque los paneles estén desplazados
-- **Home en 2 columnas** — las 20+ entradas caben en pantalla sin scroll
-- **Paneles con `transformOrigin: '50% 0'`** — escala desde arriba del panel, crece hacia abajo
+- **`drone_id` como clave SSH para Drone** — misma key que usan otros repos del homelab
+- **Traefik via docker labels** — no se toca `external.yml`; el container se auto-registra
+- **Textos bíblicos en minúsculas sin puntuación** — consistente con textos existentes
+- **Home bumps como `::after` CSS** — no JS, no imagen; punto negro centrado abajo
+- **Pressed key siempre negro** — feedback visual universal independiente del dedo
 
-## Ideas en pipeline (ver IDEAS.md)
-
-- **Categorías IT**: `git`, `bash`, `postmortem`, `jira`, `adr`, `errors`, `devops`, `security`
-- **Clon Typing of the Dead**: zombies CSS + game loop `requestAnimationFrame` + oleadas
-- **Features app actual**: modo error-cero, leaderboard local, stats por letra, resaltado por dedo
-
-## Notas técnicas
+## Notas
 
 - Dev server: `npm run dev` → http://localhost:5173/
-- `wheel` event usa `addEventListener` manual `{ passive: false }` — necesario para `preventDefault()`
-- Tests: 38 pasando — `npm run test`
+- Tests: `npm test` (38 pasando)
 - `main` branch directo, sin PR workflow
-- 658 líneas de cambios sin commitear (11 archivos)
+- `git push gitea main` para deploy manual

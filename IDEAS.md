@@ -4,6 +4,29 @@ Backlog de features e ideas discutidas. No comprometidas, solo registradas.
 
 ---
 
+## Temas de color (como keybr.com)
+
+keybr tiene: System, Light, Dark, Gray, Yellow, Garden, Coffee, Chocolate, Honey, Custom.
+
+Prioritarios: **Light**, **Yellow**, **Coffee**.
+
+Implementación sugerida:
+- `data-theme` en `<html>` o `<body>`
+- Cada tema sobreescribe las CSS vars de `theme.css`
+- Picker de tema en header (ícono de paleta o sol/luna)
+- Guardar preferencia en `localStorage`
+
+Paletas de referencia:
+| Tema    | `--bg`    | `--fg`    | `--bg-raised` | `--accent` |
+|---------|-----------|-----------|---------------|------------|
+| Light   | `#f5f5f0` | `#1a1a1a` | `#ebebeb`     | `#d4a017`  |
+| Yellow  | `#fdf6dc` | `#2a2000` | `#f5e8b0`     | `#b8860b`  |
+| Coffee  | `#2c1e14` | `#e8d5c0` | `#3d2b1f`     | `#c8905a`  |
+
+El teclado en tema Light/Yellow debería tener fondo gris claro (como keybr) y texto oscuro en las teclas.
+
+---
+
 ## Categorías de texto nuevas
 
 ### Juegos con textos para tipear

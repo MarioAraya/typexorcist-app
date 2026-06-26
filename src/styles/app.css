@@ -428,29 +428,44 @@ body {
 .kb-key[data-modifier="false"][data-finger="l-index"]  { border-color: var(--f-l-index); }
 .kb-key[data-modifier="false"][data-finger="r-index"]  { border-color: var(--f-r-index); }
 
-/* Tinted backgrounds — character keys only, more visible than before */
-.kb-key[data-modifier="false"][data-finger="l-pinky"]  { background: color-mix(in srgb, var(--f-l-pinky)  18%, #222226); }
-.kb-key[data-modifier="false"][data-finger="r-pinky"]  { background: color-mix(in srgb, var(--f-r-pinky)  18%, #222226); }
-.kb-key[data-modifier="false"][data-finger="l-ring"]   { background: color-mix(in srgb, var(--f-l-ring)   18%, #222226); }
-.kb-key[data-modifier="false"][data-finger="r-ring"]   { background: color-mix(in srgb, var(--f-r-ring)   18%, #222226); }
-.kb-key[data-modifier="false"][data-finger="l-middle"] { background: color-mix(in srgb, var(--f-l-middle) 18%, #222226); }
-.kb-key[data-modifier="false"][data-finger="r-middle"] { background: color-mix(in srgb, var(--f-r-middle) 18%, #222226); }
-.kb-key[data-modifier="false"][data-finger="l-index"]  { background: color-mix(in srgb, var(--f-l-index)  18%, #222226); }
-.kb-key[data-modifier="false"][data-finger="r-index"]  { background: color-mix(in srgb, var(--f-r-index)  18%, #222226); }
+/* Tinted backgrounds — character keys, keybr-like saturation */
+.kb-key[data-modifier="false"][data-finger="l-pinky"]  { background: color-mix(in srgb, var(--f-l-pinky)  45%, #222226); }
+.kb-key[data-modifier="false"][data-finger="r-pinky"]  { background: color-mix(in srgb, var(--f-r-pinky)  45%, #222226); }
+.kb-key[data-modifier="false"][data-finger="l-ring"]   { background: color-mix(in srgb, var(--f-l-ring)   45%, #222226); }
+.kb-key[data-modifier="false"][data-finger="r-ring"]   { background: color-mix(in srgb, var(--f-r-ring)   45%, #222226); }
+.kb-key[data-modifier="false"][data-finger="l-middle"] { background: color-mix(in srgb, var(--f-l-middle) 45%, #222226); }
+.kb-key[data-modifier="false"][data-finger="r-middle"] { background: color-mix(in srgb, var(--f-r-middle) 45%, #222226); }
+.kb-key[data-modifier="false"][data-finger="l-index"]  { background: color-mix(in srgb, var(--f-l-index)  45%, #222226); }
+.kb-key[data-modifier="false"][data-finger="r-index"]  { background: color-mix(in srgb, var(--f-r-index)  45%, #222226); }
 
-/* Expected next key: bright tinted */
+/* Expected next key: subtle circle ring, not filled */
 .kb-key[data-expected="true"] {
-  background: color-mix(in srgb, var(--accent) 22%, #2a2a30);
+  box-shadow: inset 0 0 0 2.5px var(--accent), 0 0 10px color-mix(in srgb, var(--accent) 30%, transparent);
   border-color: var(--accent);
-  color: var(--accent);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
-/* Physically pressed: pushed-down effect */
+/* Physically pressed: black, any key */
 .kb-key[data-pressed="true"] {
+  background: #111 !important;
+  border-color: #111 !important;
+  color: #fff !important;
   transform: translateY(2px);
-  box-shadow: none;
-  filter: brightness(1.4);
+  box-shadow: none !important;
+  transition: none;
+}
+
+/* Home-row bumps — F and J */
+.kb-key[data-homing="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #000;
+  opacity: 0.7;
 }
 
 /* ---------- Results ---------- */

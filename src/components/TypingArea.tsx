@@ -75,6 +75,7 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      setPressedKey(e.key);
       if (!focusedRef.current) {
         if (e.key === "Enter") {
           setFocused(true);
@@ -86,7 +87,6 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       e.preventDefault();
       const engineKey = e.key === "Enter" ? "\n" : e.key;
-      setPressedKey(e.key);
       setState((prev) => {
         const wasComplete = prev.completedAt !== null;
         const next = applyKeystroke(prev, engineKey, Date.now());

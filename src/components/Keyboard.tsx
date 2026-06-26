@@ -15,6 +15,7 @@ interface KeyDef {
   finger: Finger;
   width?: number;
   modifier?: true;
+  homing?: true;
 }
 
 // ── Layout rows (Spanish LATAM) ───────────────────────────────────────────────
@@ -61,10 +62,10 @@ const ROW3: KeyDef[] = [
   { label: "A",    keys: ["a","A"],    finger: "l-pinky" },
   { label: "S",    keys: ["s","S"],    finger: "l-ring" },
   { label: "D",    keys: ["d","D"],    finger: "l-middle" },
-  { label: "F",    keys: ["f","F"],    finger: "l-index" },
+  { label: "F",    keys: ["f","F"],    finger: "l-index",  homing: true },
   { label: "G",    keys: ["g","G"],    finger: "l-index" },
   { label: "H",    keys: ["h","H"],    finger: "r-index" },
-  { label: "J",    keys: ["j","J"],    finger: "r-index" },
+  { label: "J",    keys: ["j","J"],    finger: "r-index",  homing: true },
   { label: "K",    keys: ["k","K"],    finger: "r-middle" },
   { label: "L",    keys: ["l","L"],    finger: "r-ring" },
   { label: "Ñ",    keys: ["ñ","Ñ"],    finger: "r-pinky" },
@@ -125,6 +126,7 @@ export function Keyboard({ expectedKey, pressedKey }: KeyboardProps) {
                 class="kb-key"
                 data-finger={k.finger}
                 data-modifier={k.modifier ? "true" : "false"}
+                data-homing={k.homing ? "true" : "false"}
                 data-expected={isExpected ? "true" : "false"}
                 data-pressed={isPressed ? "true" : "false"}
                 style={k.width ? `flex: ${k.width}` : undefined}
