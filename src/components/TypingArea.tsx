@@ -86,7 +86,7 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
       if (e.key !== "Backspace" && e.key !== "Enter" && !isPrintable(e.key)) return;
       if (e.metaKey || e.ctrlKey) return;
       e.preventDefault();
-      const engineKey = e.key === "Enter" ? "\n" : e.key;
+      const engineKey = e.key === "Enter" ? "\n" : e.key.normalize("NFC");
       setState((prev) => {
         const wasComplete = prev.completedAt !== null;
         const next = applyKeystroke(prev, engineKey, Date.now());
