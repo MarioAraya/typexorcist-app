@@ -84,7 +84,7 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
         return;
       }
       if (e.key !== "Backspace" && e.key !== "Enter" && !isPrintable(e.key)) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       const engineKey = e.key === "Enter" ? "\n" : e.key;
       setState((prev) => {
