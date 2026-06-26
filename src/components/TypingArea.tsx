@@ -22,7 +22,7 @@ interface TypingAreaProps {
 }
 
 function isPrintable(key: string): boolean {
-  return key.length === 1;
+  return key.normalize("NFC").length === 1;
 }
 
 /** Slow, low-pitch buzz — signals a wrong key. */
