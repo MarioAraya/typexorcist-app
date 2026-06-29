@@ -9,6 +9,33 @@ function charSpans(container: Element): HTMLElement[] {
   );
 }
 
+function getHiddenInput(container: Element): HTMLInputElement {
+  return container.querySelector<HTMLInputElement>('input[type="text"]')!;
+}
+
+/** Simulate typing a character through the hidden input's input event. */
+function typeChar(input: HTMLInputElement, char: string) {
+  fireEvent(input, new InputEvent("input", {
+    bubbles: true,
+    inputType: "insertText",
+    data: char,
+  }));
+}
+
+/** Simulate Backspace through the hidden input's input event. */
+function typeBackspace(input: HTMLInputElement) {
+  fireEvent(input, new InputEvent("input", {
+    bubbles: true,
+    inputType: "deleteContentBackward",
+    data: null,
+  }));
+}
+
+/** Simulate Enter through keydown on the hidden input. */
+function typeEnter(input: HTMLInputElement) {
+  fireEvent.keyDown(input, { key: "Enter" });
+}
+
 describe("TypingArea", () => {
   it("renders one span per character, all pending initially", () => {
     const { container } = render(<TypingArea text="ab" onComplete={() => {}} />);
@@ -19,7 +46,7 @@ describe("TypingArea", () => {
 
   it("marks a correct keystroke and advances the caret", () => {
     const { container } = render(<TypingArea text="ab" onComplete={() => {}} />);
-    fireEvent.keyDown(window, { key: "a" });
+    typeChar(getHiddenInput(container), "a");
     const spans = charSpans(container);
     expect(spans[0].dataset.status).toBe("correct");
     expect(spans[1].dataset.current).toBe("true");
@@ -27,9 +54,8 @@ describe("TypingArea", () => {
 
   it("wrong keystroke: stuck at same position, data-stuck set", () => {
     const { container } = render(<TypingArea text="ab" onComplete={() => {}} />);
-    fireEvent.keyDown(window, { key: "x" });
+    typeChar(getHiddenInput(container), "x");
     const span = charSpans(container)[0];
-    // cursor doesn't advance — char stays current and still pending
     expect(span.dataset.current).toBe("true");
     expect(span.dataset.status).toBe("pending");
     expect(span.dataset.stuck).toBe("true");
@@ -37,8 +63,9 @@ describe("TypingArea", () => {
 
   it("Backspace while stuck clears stuck state without moving cursor", () => {
     const { container } = render(<TypingArea text="ab" onComplete={() => {}} />);
-    fireEvent.keyDown(window, { key: "x" });
-    fireEvent.keyDown(window, { key: "Backspace" });
+    const input = getHiddenInput(container);
+    typeChar(input, "x");
+    typeBackspace(input);
     const spans = charSpans(container);
     expect(spans[0].dataset.stuck).not.toBe("true");
     expect(spans[0].dataset.current).toBe("true");
@@ -46,8 +73,9 @@ describe("TypingArea", () => {
 
   it("correct key while stuck advances normally", () => {
     const { container } = render(<TypingArea text="ab" onComplete={() => {}} />);
-    fireEvent.keyDown(window, { key: "x" }); // stuck
-    fireEvent.keyDown(window, { key: "a" }); // correct → advance
+    const input = getHiddenInput(container);
+    typeChar(input, "x"); // stuck
+    typeChar(input, "a"); // correct → advance
     const spans = charSpans(container);
     expect(spans[0].dataset.status).toBe("correct");
     expect(spans[1].dataset.current).toBe("true");
@@ -57,8 +85,9 @@ describe("TypingArea", () => {
     const { container } = render(
       <TypingArea text={"a\nb"} onComplete={() => {}} />,
     );
-    fireEvent.keyDown(window, { key: "a" });
-    fireEvent.keyDown(window, { key: "Enter" }); // mapped to \n
+    const input = getHiddenInput(container);
+    typeChar(input, "a");
+    typeEnter(input);
     const spans = charSpans(container);
     expect(spans[0].dataset.status).toBe("correct");
     expect(spans[1].dataset.status).toBe("correct");
@@ -66,9 +95,8 @@ describe("TypingArea", () => {
   });
 
   it("Enter on wrong char (not \\n) triggers stuck", () => {
-    // text starts with 'a', pressing Enter should get stuck
     const { container } = render(<TypingArea text="ab" onComplete={() => {}} />);
-    fireEvent.keyDown(window, { key: "Enter" });
+    typeEnter(getHiddenInput(container));
     const span = charSpans(container)[0];
     expect(span.dataset.stuck).toBe("true");
     expect(span.dataset.current).toBe("true");
@@ -76,7 +104,7 @@ describe("TypingArea", () => {
 
   it("ghost-key span rendered inside stuck char", () => {
     const { container } = render(<TypingArea text="ab" onComplete={() => {}} />);
-    fireEvent.keyDown(window, { key: "x" });
+    typeChar(getHiddenInput(container), "x");
     const stuck = charSpans(container)[0];
     const ghost = stuck.querySelector(".ghost-key");
     expect(ghost).not.toBeNull();
@@ -85,9 +113,10 @@ describe("TypingArea", () => {
 
   it("calls onComplete with final state when the last char is typed", () => {
     const onComplete = vi.fn();
-    render(<TypingArea text="ab" onComplete={onComplete} />);
-    fireEvent.keyDown(window, { key: "a" });
-    fireEvent.keyDown(window, { key: "b" });
+    const { container } = render(<TypingArea text="ab" onComplete={onComplete} />);
+    const input = getHiddenInput(container);
+    typeChar(input, "a");
+    typeChar(input, "b");
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete.mock.calls[0][0].cursor).toBe(2);
     expect(onComplete.mock.calls[0][0].completedAt).not.toBeNull();

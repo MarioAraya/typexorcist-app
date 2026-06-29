@@ -214,5 +214,45 @@
     "characterCount": 272,
     "category": "verse",
     "text": "porque no tenemos lucha contra sangre y carne\nsino contra principados contra potestades\ncontra los gobernadores de las tinieblas de este siglo\ncontra huestes espirituales de maldad en los lugares celestiales\nvestíos de toda la armadura de dios para que podáis estar firmes"
+  },
+  {
+    "id": "el-camaron",
+    "boss": "El Camarón",
+    "order": 28,
+    "characterCount": 79,
+    "category": "chileno",
+    "text": "camarón que se duerme se lo lleva la corriente\nno hay mal que por bien no venga"
+  },
+  {
+    "id": "el-huaso",
+    "boss": "El Huaso",
+    "order": 29,
+    "characterCount": 79,
+    "category": "chileno",
+    "text": "al que buen árbol se arrima buena sombra le cobija\nal que madruga dios lo ayuda"
+  },
+  {
+    "id": "la-comadre",
+    "boss": "La Comadre",
+    "order": 30,
+    "characterCount": 74,
+    "category": "chileno",
+    "text": "dime con quién andas y te diré quién eres\na falta de pan buenas son tortas"
+  },
+  {
+    "id": "el-abuelito",
+    "boss": "El Abuelito",
+    "order": 31,
+    "characterCount": 97,
+    "category": "chileno",
+    "text": "más vale tarde que nunca\nel que mucho abarca poco aprieta\nel que la hace la paga tarde o temprano"
+  },
+  {
+    "id": "la-curandera",
+    "boss": "La Curandera",
+    "order": 32,
+    "characterCount": 96,
+    "category": "chileno",
+    "text": "a mal tiempo buena cara\nno dejes para mañana lo que puedes hacer hoy\nel que ríe último ríe mejor"
   }
 ]

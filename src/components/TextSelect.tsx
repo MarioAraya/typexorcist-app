@@ -10,6 +10,7 @@ interface TextSelectProps {
 const CATEGORY_LABELS: Record<string, string> = {
   verse: "Game: The Textorcist",
   dev: "Dev Corporate World",
+  chileno: "Dichos Chilenos",
 };
 
 const entries = texts as TextEntry[];

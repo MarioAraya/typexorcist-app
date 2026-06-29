@@ -12,6 +12,7 @@ import { DraggablePanel } from "./DraggablePanel";
 const CATEGORY_LABELS: Record<string, string> = {
   verse: "The Textorcist",
   dev: "Dev Corporate World",
+  chileno: "Dichos Chilenos",
 };
 
 interface TypingAreaProps {
@@ -54,6 +55,7 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
   onCompleteRef.current = onComplete;
   const prevStuckKey = useRef<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const hiddenInputRef = useRef<HTMLInputElement>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
   const focusedRef = useRef(focused);
@@ -64,6 +66,15 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
     setFocused(true);
   }, [text]);
 
+  // Keep hidden input focused when game is active
+  useEffect(() => {
+    if (focused) {
+      hiddenInputRef.current?.focus();
+    } else {
+      hiddenInputRef.current?.blur();
+    }
+  }, [focused]);
+
   // Play sound whenever stuckKey transitions to a new non-null value
   useEffect(() => {
     const prev = prevStuckKey.current;
@@ -73,28 +84,73 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
     }
   }, [state.stuckKey]);
 
+  // Stable dispatch fn — setState and onCompleteRef are stable refs
+  const dispatchKeyRef = useRef((key: string) => {
+    setState((prev) => {
+      const wasComplete = prev.completedAt !== null;
+      const next = applyKeystroke(prev, key, Date.now());
+      if (!wasComplete && next.completedAt !== null) onCompleteRef.current(next);
+      return next;
+    });
+  });
+
+  // Hidden input: captures ALL character input including dead-key composed chars (á é ó ú ñ).
+  // macOS Chrome fires keydown with the base letter (e.g. "a") for dead-key sequences — the
+  // composed character only appears in the input event on a focused editable element.
+  useEffect(() => {
+    const input = hiddenInputRef.current;
+    if (!input) return;
+
+    function onHiddenKeyDown(e: KeyboardEvent) {
+      if (e.key === "Enter") {
+        e.preventDefault(); // prevent form submission
+        if (focusedRef.current) dispatchKeyRef.current("\n");
+      }
+    }
+
+    function onHiddenInput(e: Event) {
+      const ie = e as InputEvent;
+      if (ie.inputType === "insertCompositionText") {
+        // ´  → bare diacritic placeholder (NFD length = 1): leave in input, wait for next key
+        // á  → composed letter (NFD length > 1): dispatch and reset
+        if (!ie.data) return;
+        const char = ie.data.normalize("NFC");
+        if (isPrintable(char) && char.normalize("NFD").length > 1) {
+          input!.value = "";
+          if (focusedRef.current) dispatchKeyRef.current(char);
+        }
+        return;
+      }
+      input!.value = ""; // reset after every non-composition event
+      if (!focusedRef.current) return;
+      if (ie.inputType === "deleteContentBackward") {
+        dispatchKeyRef.current("Backspace");
+      } else if (ie.inputType === "insertText" && ie.data) {
+        const char = ie.data.normalize("NFC");
+        if (isPrintable(char)) dispatchKeyRef.current(char);
+      }
+    }
+
+    input.addEventListener("keydown", onHiddenKeyDown);
+    input.addEventListener("input", onHiddenInput);
+    return () => {
+      input.removeEventListener("keydown", onHiddenKeyDown);
+      input.removeEventListener("input", onHiddenInput);
+    };
+  }, []);
+
+  // Window keydown: visual state (pressedKey) + pause/resume only.
+  // Engine input is handled by the hidden input above.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       setPressedKey(e.key);
       if (!focusedRef.current) {
         if (e.key === "Enter") {
           setFocused(true);
+          hiddenInputRef.current?.focus();
           e.preventDefault();
         }
-        return;
       }
-      if (e.key !== "Backspace" && e.key !== "Enter" && !isPrintable(e.key)) return;
-      if (e.metaKey || e.ctrlKey) return;
-      e.preventDefault();
-      const engineKey = e.key === "Enter" ? "\n" : e.key.normalize("NFC");
-      setState((prev) => {
-        const wasComplete = prev.completedAt !== null;
-        const next = applyKeystroke(prev, engineKey, Date.now());
-        if (!wasComplete && next.completedAt !== null) {
-          onCompleteRef.current(next);
-        }
-        return next;
-      });
     }
     function onKeyUp() {
       setPressedKey(null);
@@ -124,7 +180,6 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
         setFocused(false);
       }
     }
-    // capture phase so we see the click before any target handler
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
   }, []);
@@ -153,6 +208,17 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
 
   return (
     <div class="typing-area" ref={containerRef}>
+      {/* Hidden input captures composed chars (á é ó) from dead-key sequences on macOS */}
+      <input
+        ref={hiddenInputRef}
+        type="text"
+        style="position:fixed;top:-100px;left:-100px;width:1px;height:1px;opacity:0;"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck={false}
+        tabIndex={-1}
+      />
       {entry && (
         <div class="typing-header">
           {onBack && (
@@ -195,7 +261,7 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
           <Keyboard expectedKey={expectedKey} pressedKey={pressedKey} />
         </DraggablePanel>
         {paused && (
-          <div class="pause-overlay" onClick={() => setFocused(true)}>
+          <div class="pause-overlay" onClick={() => { setFocused(true); hiddenInputRef.current?.focus(); }}>
             <p class="pause-message">
               Haz clic aquí o presiona Enter para continuar
             </p>
