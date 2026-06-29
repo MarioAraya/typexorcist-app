@@ -11,6 +11,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   verse: "Game: The Textorcist",
   dev: "Dev Corporate World",
   chileno: "Dichos Chilenos",
+  aleman: "Dichos Alemanes",
+  global: "Dichos Globales",
 };
 
 const entries = texts as TextEntry[];

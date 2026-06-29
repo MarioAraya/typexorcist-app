@@ -254,5 +254,125 @@
     "characterCount": 96,
     "category": "chileno",
     "text": "a mal tiempo buena cara\nno dejes para mañana lo que puedes hacer hoy\nel que ríe último ríe mejor"
+  },
+  {
+    "id": "el-tio-leseras",
+    "boss": "El Tío Leseras",
+    "order": 33,
+    "characterCount": 67,
+    "category": "chileno",
+    "text": "el que no arriesga no gana\ntanto va el cántaro al agua que se rompe"
+  },
+  {
+    "id": "la-vecina",
+    "boss": "La Vecina",
+    "order": 34,
+    "characterCount": 61,
+    "category": "chileno",
+    "text": "perro ladrador poco mordedor\nen boca cerrada no entran moscas"
+  },
+  {
+    "id": "el-viejo-del-cerro",
+    "boss": "El Viejo del Cerro",
+    "order": 35,
+    "characterCount": 60,
+    "category": "chileno",
+    "text": "ojos que no ven corazón que no siente\nel tiempo todo lo cura"
+  },
+  {
+    "id": "el-herrero",
+    "boss": "El Herrero",
+    "order": 36,
+    "characterCount": 65,
+    "category": "chileno",
+    "text": "en casa de herrero cuchillo de palo\nnadie es profeta en su tierra"
+  },
+  {
+    "id": "el-sabio-del-barrio",
+    "boss": "El Sabio del Barrio",
+    "order": 37,
+    "characterCount": 71,
+    "category": "chileno",
+    "text": "más sabe el diablo por viejo que por diablo\nel que se fue no hace falta"
+  },
+  {
+    "id": "die-morgenroete",
+    "boss": "Die Morgenröte",
+    "order": 38,
+    "characterCount": 52,
+    "category": "aleman",
+    "text": "morgenstund hat gold im mund\nübung macht den meister"
+  },
+  {
+    "id": "der-roemer",
+    "boss": "Der Römer",
+    "order": 39,
+    "characterCount": 44,
+    "category": "aleman",
+    "text": "alle wege führen nach rom\nende gut alles gut"
+  },
+  {
+    "id": "der-wagemut",
+    "boss": "Der Wagemut",
+    "order": 40,
+    "characterCount": 63,
+    "category": "aleman",
+    "text": "wer nicht wagt der nicht gewinnt\nviele köche verderben den brei"
+  },
+  {
+    "id": "die-weisheit",
+    "boss": "Die Weisheit",
+    "order": 41,
+    "characterCount": 103,
+    "category": "aleman",
+    "text": "man soll den tag nicht vor dem abend loben\nwas du heute kannst besorgen das verschiebe nicht auf morgen"
+  },
+  {
+    "id": "der-baum",
+    "boss": "Der Baum",
+    "order": 42,
+    "characterCount": 60,
+    "category": "aleman",
+    "text": "stille wasser sind tief\nder apfel fällt nicht weit vom stamm"
+  },
+  {
+    "id": "el-oraculo",
+    "boss": "El Oráculo",
+    "order": 43,
+    "characterCount": 115,
+    "category": "global",
+    "text": "un viaje de mil leguas comienza con un solo paso\nsi quieres ir rápido ve solo si quieres llegar lejos ve acompañado"
+  },
+  {
+    "id": "el-camellero",
+    "boss": "El Camellero",
+    "order": 44,
+    "characterCount": 92,
+    "category": "global",
+    "text": "confía en dios pero ata tu camello\nequivocarse es humano perseverar en el error es diabólico"
+  },
+  {
+    "id": "la-tormenta-global",
+    "boss": "La Tormenta",
+    "order": 45,
+    "characterCount": 66,
+    "category": "global",
+    "text": "después de la tormenta viene la calma\nno todo lo que brilla es oro"
+  },
+  {
+    "id": "el-carpintero",
+    "boss": "El Carpintero",
+    "order": 46,
+    "characterCount": 99,
+    "category": "global",
+    "text": "mide siete veces antes de cortar una vez\nel camino al infierno está empedrado de buenas intenciones"
+  },
+  {
+    "id": "el-arbol-sabio",
+    "boss": "El Árbol Sabio",
+    "order": 47,
+    "characterCount": 89,
+    "category": "global",
+    "text": "la mejor época para plantar un árbol fue hace veinte años\nla segunda mejor época es ahora"
   }
 ]

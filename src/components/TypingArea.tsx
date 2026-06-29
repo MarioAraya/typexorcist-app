@@ -13,6 +13,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   verse: "The Textorcist",
   dev: "Dev Corporate World",
   chileno: "Dichos Chilenos",
+  aleman: "Dichos Alemanes",
+  global: "Dichos Globales",
 };
 
 interface TypingAreaProps {
