@@ -4,6 +4,9 @@
  * slate-blue=l-index, purple=r-index, bright-green=r-pinky, red=thumb.
  */
 
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import type { Confusion } from "../lib/key-stats";
+
 type Finger =
   | "l-pinky" | "l-ring" | "l-middle" | "l-index" | "l-thumb"
   | "thumb"
@@ -103,6 +106,10 @@ const ROWS = [ROW1, ROW2, ROW3, ROW4, ROW5];
 interface KeyboardProps {
   expectedKey: string | null;
   pressedKey: string | null;
+  /** expected char (lowercased) → error count, drawn as heat circles. */
+  errorCounts?: Record<string, number>;
+  /** top expected→actual mix-ups, drawn as curved arrows between keys. */
+  confusions?: Confusion[];
 }
 
 function matchesKey(keyDef: KeyDef, key: string | null): boolean {
@@ -112,9 +119,53 @@ function matchesKey(keyDef: KeyDef, key: string | null): boolean {
   );
 }
 
-export function Keyboard({ expectedKey, pressedKey }: KeyboardProps) {
+/** First letter/digit key (lowercased) this KeyDef represents, for heatmap lookups. */
+function baseChar(k: KeyDef): string | null {
+  if (k.modifier) return null;
+  return k.keys[0]?.toLowerCase() ?? null;
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+export function Keyboard({ expectedKey, pressedKey, errorCounts, confusions }: KeyboardProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [positions, setPositions] = useState<Record<string, Point>>({});
+  const hasOverlay = !!errorCounts || !!(confusions && confusions.length > 0);
+
+  useLayoutEffect(() => {
+    if (!hasOverlay || !containerRef.current) return;
+    const container = containerRef.current;
+
+    function measure() {
+      const containerRect = container.getBoundingClientRect();
+      const next: Record<string, Point> = {};
+      container.querySelectorAll<HTMLElement>("[data-heat-char]").forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        const ch = el.dataset.heatChar;
+        if (!ch) return;
+        next[ch] = {
+          x: rect.left - containerRect.left + rect.width / 2,
+          y: rect.top - containerRect.top + rect.height / 2,
+        };
+      });
+      setPositions(next);
+    }
+
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [hasOverlay]);
+
+  const maxError = errorCounts ? Math.max(1, ...Object.values(errorCounts)) : 1;
+  const maxConfusion = confusions && confusions.length > 0
+    ? Math.max(...confusions.map((c) => c.count))
+    : 1;
+
   return (
-    <div class="kb" aria-hidden="true">
+    <div class="kb" ref={containerRef} aria-hidden="true">
       {ROWS.map((row, ri) => (
         <div key={ri} class="kb-row">
           {row.map((k, ki) => {
@@ -124,6 +175,7 @@ export function Keyboard({ expectedKey, pressedKey }: KeyboardProps) {
               <div
                 key={ki}
                 class="kb-key"
+                data-heat-char={baseChar(k) ?? undefined}
                 data-finger={k.finger}
                 data-modifier={k.modifier ? "true" : "false"}
                 data-homing={k.homing ? "true" : "false"}
@@ -137,6 +189,56 @@ export function Keyboard({ expectedKey, pressedKey }: KeyboardProps) {
           })}
         </div>
       ))}
+      {hasOverlay && (
+        <svg class="kb-heat-overlay" aria-hidden="true">
+          <defs>
+            <marker
+              id="kb-arrow-head"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 0 L 10 5 L 0 10 z" class="kb-arrow-tip" />
+            </marker>
+          </defs>
+          {confusions?.map((c, i) => {
+            const from = positions[c.expected];
+            const to = positions[c.actual];
+            if (!from || !to) return null;
+            const mx = (from.x + to.x) / 2;
+            const my = (from.y + to.y) / 2 - 28;
+            const strength = c.count / maxConfusion;
+            return (
+              <path
+                key={i}
+                d={`M ${from.x} ${from.y} Q ${mx} ${my} ${to.x} ${to.y}`}
+                class="kb-confusion-arc"
+                style={`opacity: ${0.35 + strength * 0.5}; stroke-width: ${1 + strength * 2.5}`}
+                marker-end="url(#kb-arrow-head)"
+              />
+            );
+          })}
+          {errorCounts && Object.entries(errorCounts).map(([ch, count]) => {
+            const p = positions[ch];
+            if (!p) return null;
+            const strength = count / maxError;
+            const r = 10 + strength * 20;
+            return (
+              <circle
+                key={ch}
+                cx={p.x}
+                cy={p.y}
+                r={r}
+                class="kb-heat-dot"
+                style={`opacity: ${0.25 + strength * 0.45}`}
+              />
+            );
+          })}
+        </svg>
+      )}
     </div>
   );
 }

@@ -9,10 +9,15 @@ interface TextSelectProps {
 
 const CATEGORY_LABELS: Record<string, string> = {
   verse: "Game: The Textorcist",
+  biblico: "Versículos Bíblicos",
   dev: "Dev Corporate World",
   chileno: "Dichos Chilenos",
   aleman: "Dichos Alemanes",
   global: "Dichos Globales",
+};
+
+const CATEGORY_LINKS: Record<string, string> = {
+  verse: "https://store.steampowered.com/app/940680/The_Textorcist_The_Story_of_Ray_Bibbia/",
 };
 
 const entries = texts as TextEntry[];
@@ -34,7 +39,15 @@ export function TextSelect({ progress, onSelect }: TextSelectProps) {
       <div class="sections-grid">
       {grouped.map(({ category, label, entries: group }) => (
         <section key={category} class="text-section">
-          <h2 class="section-label">{label}</h2>
+          <h2 class="section-label">
+            {CATEGORY_LINKS[category] ? (
+              <a href={CATEGORY_LINKS[category]} target="_blank" rel="noopener noreferrer">
+                {label}
+              </a>
+            ) : (
+              label
+            )}
+          </h2>
           <ul class="boss-list">
             {group.map((entry) => {
               const done = progress[entry.id];

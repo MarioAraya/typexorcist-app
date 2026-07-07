@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { TextSelect } from "./components/TextSelect";
 import { TypingArea } from "./components/TypingArea";
 import { Results } from "./components/Results";
@@ -26,8 +26,24 @@ export function App() {
   const [view, setView] = useState<View>({ name: "select" });
   const [progress, setProgress] = useState<ProgressMap>(() => loadProgress());
 
+  // Push a history entry whenever we leave the home view, so the browser/Safari
+  // back button (or swipe-back gesture) returns here from typing or results.
+  useEffect(() => {
+    if (view.name !== "select") {
+      history.pushState({ view: view.name }, "");
+    }
+  }, [view.name === "select"]);
+
+  useEffect(() => {
+    function onPopState() {
+      setView({ name: "select" });
+    }
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
   return (
-    <main class="app">
+    <main class={`app${view.name === "select" ? " app--select" : ""}`}>
       {view.name === "select" && (
         <TextSelect
           progress={progress}

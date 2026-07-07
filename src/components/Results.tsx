@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { computeStats } from "../lib/typing-engine";
+import { loadKeyStats, topConfusions } from "../lib/key-stats";
 import type { TextEntry, TypingState } from "../lib/types";
+import { Keyboard } from "./Keyboard";
 
 const AUTO_ADVANCE_SECS = 5;
 const RING_R = 18;
@@ -18,6 +20,8 @@ interface ResultsProps {
 export function Results({ entry, nextEntry, state, onRestart, onNext, onBack }: ResultsProps) {
   const stats = computeStats(state, state.completedAt ?? Date.now());
   const [secs, setSecs] = useState(AUTO_ADVANCE_SECS);
+  const [keyStats] = useState(() => loadKeyStats());
+  const hasKeyStats = Object.keys(keyStats.errors).length > 0;
   const onNextRef = useRef(onNext);
   onNextRef.current = onNext;
 
@@ -59,6 +63,18 @@ export function Results({ entry, nextEntry, state, onRestart, onNext, onBack }: 
           <span class="result-label">time</span>
         </div>
       </div>
+
+      {hasKeyStats && (
+        <div class="results-heatmap">
+          <p class="results-heatmap-title">Tus letras más difíciles</p>
+          <Keyboard
+            expectedKey={null}
+            pressedKey={null}
+            errorCounts={keyStats.errors}
+            confusions={topConfusions(keyStats, 8)}
+          />
+        </div>
+      )}
 
       <div class="results-actions">
         <button class="btn btn-primary" type="button" onClick={onRestart}>

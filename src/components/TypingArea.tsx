@@ -5,12 +5,14 @@ import {
   createState,
 } from "../lib/typing-engine";
 import type { TextEntry, TypingState } from "../lib/types";
+import { recordKeyError } from "../lib/key-stats";
 import { LiveStats } from "./LiveStats";
 import { Keyboard } from "./Keyboard";
 import { DraggablePanel } from "./DraggablePanel";
 
 const CATEGORY_LABELS: Record<string, string> = {
   verse: "The Textorcist",
+  biblico: "Versículos Bíblicos",
   dev: "Dev Corporate World",
   chileno: "Dichos Chilenos",
   aleman: "Dichos Alemanes",
@@ -91,6 +93,10 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
     setState((prev) => {
       const wasComplete = prev.completedAt !== null;
       const next = applyKeystroke(prev, key, Date.now());
+      if (next.errorCount > prev.errorCount) {
+        const expected = prev.text[prev.cursor];
+        if (expected !== undefined) recordKeyError(expected, key);
+      }
       if (!wasComplete && next.completedAt !== null) onCompleteRef.current(next);
       return next;
     });
