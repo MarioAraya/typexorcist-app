@@ -296,49 +296,9 @@
     "text": "más sabe el diablo por viejo que por diablo\nel que se fue no hace falta"
   },
   {
-    "id": "die-morgenroete",
-    "boss": "Die Morgenröte",
-    "order": 38,
-    "characterCount": 52,
-    "category": "aleman",
-    "text": "morgenstund hat gold im mund\nübung macht den meister"
-  },
-  {
-    "id": "der-roemer",
-    "boss": "Der Römer",
-    "order": 39,
-    "characterCount": 44,
-    "category": "aleman",
-    "text": "alle wege führen nach rom\nende gut alles gut"
-  },
-  {
-    "id": "der-wagemut",
-    "boss": "Der Wagemut",
-    "order": 40,
-    "characterCount": 63,
-    "category": "aleman",
-    "text": "wer nicht wagt der nicht gewinnt\nviele köche verderben den brei"
-  },
-  {
-    "id": "die-weisheit",
-    "boss": "Die Weisheit",
-    "order": 41,
-    "characterCount": 103,
-    "category": "aleman",
-    "text": "man soll den tag nicht vor dem abend loben\nwas du heute kannst besorgen das verschiebe nicht auf morgen"
-  },
-  {
-    "id": "der-baum",
-    "boss": "Der Baum",
-    "order": 42,
-    "characterCount": 60,
-    "category": "aleman",
-    "text": "stille wasser sind tief\nder apfel fällt nicht weit vom stamm"
-  },
-  {
     "id": "el-oraculo",
     "boss": "El Oráculo",
-    "order": 43,
+    "order": 38,
     "characterCount": 115,
     "category": "global",
     "text": "un viaje de mil leguas comienza con un solo paso\nsi quieres ir rápido ve solo si quieres llegar lejos ve acompañado"
@@ -346,7 +306,7 @@
   {
     "id": "el-camellero",
     "boss": "El Camellero",
-    "order": 44,
+    "order": 39,
     "characterCount": 92,
     "category": "global",
     "text": "confía en dios pero ata tu camello\nequivocarse es humano perseverar en el error es diabólico"
@@ -354,7 +314,7 @@
   {
     "id": "la-tormenta-global",
     "boss": "La Tormenta",
-    "order": 45,
+    "order": 40,
     "characterCount": 66,
     "category": "global",
     "text": "después de la tormenta viene la calma\nno todo lo que brilla es oro"
@@ -362,7 +322,7 @@
   {
     "id": "el-carpintero",
     "boss": "El Carpintero",
-    "order": 46,
+    "order": 41,
     "characterCount": 99,
     "category": "global",
     "text": "mide siete veces antes de cortar una vez\nel camino al infierno está empedrado de buenas intenciones"
@@ -370,9 +330,49 @@
   {
     "id": "el-arbol-sabio",
     "boss": "El Árbol Sabio",
-    "order": 47,
+    "order": 42,
     "characterCount": 89,
     "category": "global",
     "text": "la mejor época para plantar un árbol fue hace veinte años\nla segunda mejor época es ahora"
+  },
+  {
+    "id": "el-clavo",
+    "boss": "El Clavo",
+    "category": "global",
+    "text": "el clavo que sobresale recibe el martillazo\nsi te caes siete veces levántate ocho",
+    "order": 43,
+    "characterCount": 81
+  },
+  {
+    "id": "los-elefantes",
+    "boss": "Los Elefantes",
+    "category": "global",
+    "text": "cuando los elefantes pelean quien sufre es la hierba\ngota a gota se llena el pozo",
+    "order": 44,
+    "characterCount": 81
+  },
+  {
+    "id": "la-lengua",
+    "boss": "La Lengua",
+    "category": "global",
+    "text": "quien no tiene paciencia no tiene sabiduría\nla lengua no tiene huesos pero puede romper huesos",
+    "order": 45,
+    "characterCount": 94
+  },
+  {
+    "id": "el-pescador-global",
+    "boss": "El Pescador",
+    "category": "global",
+    "text": "dale un pez a un hombre y comerá un día\nenséñale a pescar y comerá toda la vida",
+    "order": 46,
+    "characterCount": 79
+  },
+  {
+    "id": "el-hierro",
+    "boss": "El Hierro",
+    "category": "global",
+    "text": "hay que forjar el hierro mientras está caliente\nlento pero constante gana la carrera",
+    "order": 47,
+    "characterCount": 84
   }
 ]

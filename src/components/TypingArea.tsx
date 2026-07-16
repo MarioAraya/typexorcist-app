@@ -6,6 +6,7 @@ import {
 } from "../lib/typing-engine";
 import type { TextEntry, TypingState } from "../lib/types";
 import { recordKeyError } from "../lib/key-stats";
+import { loadSettings } from "../lib/settings";
 import { LiveStats } from "./LiveStats";
 import { Keyboard } from "./Keyboard";
 import { DraggablePanel } from "./DraggablePanel";
@@ -15,13 +16,16 @@ const CATEGORY_LABELS: Record<string, string> = {
   biblico: "Versículos Bíblicos",
   dev: "Dev Corporate World",
   chileno: "Dichos Chilenos",
-  aleman: "Dichos Alemanes",
   global: "Dichos Globales",
+  custom: "Mis Textos",
 };
 
 interface TypingAreaProps {
   text: string;
   entry?: TextEntry;
+  siblings?: TextEntry[];
+  catalog?: TextEntry[];
+  onJumpTo?: (entry: TextEntry) => void;
   onBack?: () => void;
   onComplete: (state: TypingState) => void;
 }
@@ -38,7 +42,7 @@ function playStuckSound(): void {
     const gain = ctx.createGain();
     osc.type = "sawtooth";
     osc.frequency.setValueAtTime(65, ctx.currentTime);
-    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -50,7 +54,7 @@ function playStuckSound(): void {
   }
 }
 
-export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps) {
+export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, onComplete }: TypingAreaProps) {
   const [state, setState] = useState<TypingState>(() => createState(text));
   const [now, setNow] = useState(() => Date.now());
   const [pressedKey, setPressedKey] = useState<string | null>(null);
@@ -84,7 +88,7 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
     const prev = prevStuckKey.current;
     prevStuckKey.current = state.stuckKey;
     if (state.stuckKey !== null && state.stuckKey !== prev) {
-      playStuckSound();
+      if (loadSettings().errorSoundEnabled) playStuckSound();
     }
   }, [state.stuckKey]);
 
@@ -211,6 +215,19 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
     ? (CATEGORY_LABELS[entry.category ?? "verse"] ?? entry.category ?? "")
     : null;
 
+  const categories = catalog
+    ? [...new Set(catalog.map((e) => e.category ?? "verse"))]
+    : [];
+
+  function handleCategoryChange(e: Event) {
+    if (!catalog || !onJumpTo) return;
+    const cat = (e.target as HTMLSelectElement).value;
+    const pool = catalog
+      .filter((x) => (x.category ?? "verse") === cat)
+      .sort((a, b) => a.order - b.order);
+    if (pool[0]) onJumpTo(pool[0]);
+  }
+
   const gameInProgress = state.startedAt !== null && state.completedAt === null;
   const paused = !focused && gameInProgress;
 
@@ -235,11 +252,45 @@ export function TypingArea({ text, entry, onBack, onComplete }: TypingAreaProps)
             </button>
           )}
           <p class="typing-title">
-            {categoryLabel} — {entry.boss}
+            {categories.length > 1 && onJumpTo ? (
+              <select
+                class="typing-title-select"
+                value={entry.category ?? "verse"}
+                onChange={handleCategoryChange}
+              >
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {CATEGORY_LABELS[cat] ?? cat}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              categoryLabel
+            )}
+            {" — "}
+            {siblings && siblings.length > 1 && onJumpTo ? (
+              <select
+                class="typing-title-select"
+                value={entry.id}
+                onChange={(e) => {
+                  const id = (e.target as HTMLSelectElement).value;
+                  const next = siblings.find((s) => s.id === id);
+                  if (next) onJumpTo(next);
+                }}
+              >
+                {siblings.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.boss}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              entry.boss
+            )}
           </p>
+          <LiveStats stats={stats} />
         </div>
       )}
-      <LiveStats stats={stats} />
       <div class="typing-content">
         <DraggablePanel id="typing-text">
           <p class="typing-text" aria-label="text to type">

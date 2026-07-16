@@ -2,23 +2,36 @@ import { useEffect, useState } from "preact/hooks";
 import { TextSelect } from "./components/TextSelect";
 import { TypingArea } from "./components/TypingArea";
 import { Results } from "./components/Results";
+import { Settings } from "./components/Settings";
 import type { TextEntry, TypingState } from "./lib/types";
 import { computeStats } from "./lib/typing-engine";
 import { loadProgress, saveResult } from "./lib/progress";
 import type { ProgressMap } from "./lib/progress";
+import { loadCustomTexts } from "./lib/custom-texts";
 import textsJson from "./data/texts.json";
 
 const entries = textsJson as TextEntry[];
 
-function nextEntry(current: TextEntry): TextEntry {
+function allEntries(): TextEntry[] {
+  return [...entries, ...loadCustomTexts()];
+}
+
+function siblingsOf(current: TextEntry): TextEntry[] {
   const cat = current.category ?? "verse";
-  const pool = entries.filter((e) => (e.category ?? "verse") === cat);
+  return allEntries()
+    .filter((e) => (e.category ?? "verse") === cat)
+    .sort((a, b) => a.order - b.order);
+}
+
+function nextEntry(current: TextEntry): TextEntry {
+  const pool = siblingsOf(current);
   const next = pool.find((e) => e.order === current.order + 1);
   return next ?? pool[0];
 }
 
 type View =
   | { name: "select" }
+  | { name: "settings" }
   | { name: "type"; entry: TextEntry; runId: number }
   | { name: "results"; entry: TextEntry; state: TypingState };
 
@@ -43,12 +56,17 @@ export function App() {
   }, []);
 
   return (
-    <main class={`app${view.name === "select" ? " app--select" : ""}`}>
+    <main class={`app${view.name === "select" ? " app--select" : " app--type"}`}>
       {view.name === "select" && (
         <TextSelect
           progress={progress}
           onSelect={(entry) => setView({ name: "type", entry, runId: 0 })}
+          onOpenSettings={() => setView({ name: "settings" })}
         />
+      )}
+
+      {view.name === "settings" && (
+        <Settings onBack={() => setView({ name: "select" })} />
       )}
 
       {view.name === "type" && (
@@ -56,6 +74,9 @@ export function App() {
           key={`${view.entry.id}-${view.runId}`}
           text={view.entry.text}
           entry={view.entry}
+          siblings={siblingsOf(view.entry)}
+          catalog={allEntries()}
+          onJumpTo={(entry) => setView({ name: "type", entry, runId: 0 })}
           onBack={() => setView({ name: "select" })}
           onComplete={(state) => {
             const stats = computeStats(state, Date.now());

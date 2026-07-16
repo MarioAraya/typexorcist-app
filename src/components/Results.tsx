@@ -4,7 +4,7 @@ import { loadKeyStats, topConfusions } from "../lib/key-stats";
 import type { TextEntry, TypingState } from "../lib/types";
 import { Keyboard } from "./Keyboard";
 
-const AUTO_ADVANCE_SECS = 5;
+const AUTO_ADVANCE_SECS = 10;
 const RING_R = 18;
 const RING_CIRC = 2 * Math.PI * RING_R;
 
@@ -20,12 +20,25 @@ interface ResultsProps {
 export function Results({ entry, nextEntry, state, onRestart, onNext, onBack }: ResultsProps) {
   const stats = computeStats(state, state.completedAt ?? Date.now());
   const [secs, setSecs] = useState(AUTO_ADVANCE_SECS);
+  const [paused, setPaused] = useState(false);
   const [keyStats] = useState(() => loadKeyStats());
   const hasKeyStats = Object.keys(keyStats.errors).length > 0;
   const onNextRef = useRef(onNext);
   onNextRef.current = onNext;
 
   useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.code !== "Space") return;
+      if ((e.target as HTMLElement).tagName === "BUTTON") return;
+      e.preventDefault();
+      setPaused((p) => !p);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (paused) return;
     const id = setInterval(() => {
       setSecs((prev) => {
         if (prev <= 1) {
@@ -37,7 +50,7 @@ export function Results({ entry, nextEntry, state, onRestart, onNext, onBack }: 
       });
     }, 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [paused]);
 
   const progress = secs / AUTO_ADVANCE_SECS; // 1 → 0
   const dashOffset = RING_CIRC * (1 - progress);
@@ -82,25 +95,41 @@ export function Results({ entry, nextEntry, state, onRestart, onNext, onBack }: 
         </button>
         <button class="btn btn-next" type="button" onClick={onNext}>
           <span class="btn-next-label">
-            <svg class="countdown-ring" viewBox="0 0 44 44" aria-hidden="true">
+            <svg
+              class="countdown-ring"
+              viewBox="0 0 44 44"
+              role="button"
+              aria-label={paused ? "Reanudar auto-avance" : "Pausar auto-avance"}
+              onClick={(e) => {
+                e.stopPropagation();
+                setPaused((p) => !p);
+              }}
+            >
               <circle cx="22" cy="22" r={RING_R} class="ring-track" />
-              <circle
-                cx="22"
-                cy="22"
-                r={RING_R}
-                class="ring-progress"
-                stroke-dasharray={RING_CIRC}
-                stroke-dashoffset={dashOffset}
-              />
-              <text x="22" y="27" class="ring-text">{secs}</text>
+              {!paused && (
+                <circle
+                  cx="22"
+                  cy="22"
+                  r={RING_R}
+                  class="ring-progress"
+                  stroke-dasharray={RING_CIRC}
+                  stroke-dashoffset={dashOffset}
+                />
+              )}
+              {paused ? (
+                <text x="22" y="27" class="ring-text">▶</text>
+              ) : (
+                <text x="22" y="27" class="ring-text">{secs}</text>
+              )}
             </svg>
-            {nextEntry.boss}
+            Siguiente — {nextEntry.boss}
           </span>
         </button>
         <button class="btn" type="button" onClick={onBack}>
           Pick another
         </button>
       </div>
+      <p class="results-hint">SPACE pausa/reanuda el avance automático</p>
     </div>
   );
 }
