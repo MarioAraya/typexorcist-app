@@ -1,65 +1,69 @@
-# CURRENT — Textorcist Typing
+# CURRENT — TypeXorcist (ex Textorcist Typing)
 
-Última sesión: 2026-07-10
+Última sesión: 2026-07-19
 
-## En progreso
+## Completado sesiones recientes
 
-### Cambios sin commitear (working tree)
+- [x] Pantalla Configuración (`Settings.tsx`) — toggle sonido de error, **off por defecto**, volumen atenuado (gain 0.18→0.06)
+- [x] "Mis Textos" — modal para agregar textos propios (doble Enter = texto nuevo, cap 1000 chars/texto, `localStorage`)
+- [x] Dropdowns de categoría y texto en el header del typing view (saltar sin volver a selección)
+- [x] Results: `SPACE` pausa/reanuda auto-avance, `ENTER` va a siguiente lección de inmediato, botón "Siguiente — {boss}" explícito
+- [x] Reemplazados 5 dichos alemanes por 5 dichos globales nuevos
+- [x] Layout: teclado top-anchored (ya no centrado verticalmente, quedaba muy abajo con textos cortos), header compacto
+- [x] `index.html`: título "Textorcist Typing", meta description, OG tags, favicon emoji ⌨️
+- [x] Renombrado de marca: **TypeXorcist** (antes "Textorcist Typing")
+- [x] Repo GitHub creado y conectado: `origin` → `https://github.com/MarioAraya/typexorcist-app.git`, pusheado (`main` sincronizado con `gitea` y `origin`)
+- [x] `README.md` agregado y pusheado a ambos remotes
+- [x] Entry agregado en `marioaraya.com/src/data/projects.ts` (card "Typing.Textorcist", demoUrl `https://typing.marioaraya.com` — pendiente de dominio real)
 
-- `src/components/Results.tsx` — countdown auto-avance 5s→10s, pausa/reanuda clickeando el círculo del countdown
-- `src/styles/app.css` — `cursor: pointer` en `.countdown-ring`
+## Revisión seguridad/refactor/deploy (2026-07-18)
 
-Confirmado por el usuario con screenshot: el heatmap de teclas (feature de sesión anterior, commit `9d17412`) funciona bien en producción — círculos + arcos de confusión visibles y coherentes ("El Oráculo" resultado, A/S/E/O con errores marcados).
+**Seguridad** — limpio, nada urgente:
+- Sin `dangerouslySetInnerHTML`/`innerHTML`/`eval` — Preact escapa todo, cero XSS pese a que "Mis Textos" acepta input libre
+- `npm audit` → 0 vulnerabilidades. Sin `any`, sin TODO/FIXME
+- Todo client-side, sin backend que atacar
+- Menor: `custom-texts.ts` no limita cantidad total de entries (solo 1000 chars/texto c/u)
+- Menor: `nginx.conf` sin headers CSP (no crítico, app estática sin scripts de terceros)
+- IPs LAN/`.lab` en `.drone.yml`/`CURRENT.md`/`DEPLOY.md` ya públicas en GitHub — decisión tomada: dejarlo (mismo patrón que `timer-app`/`vgradio`)
 
-**Push a gitea**: al día, `gitea/main` en `b9387de` (mismo que local antes de esta sesión). Los 2 cambios de hoy siguen sin commitear/pushear.
+**Refactor** — 1 ítem real:
+- `CATEGORY_LABELS` duplicado en `TextSelect.tsx` y `TypingArea.tsx`, ya divergiendo. Debería vivir en `src/lib/categories.ts` único.
 
-## Completado esta sesión
+**Deploy Contabo** — pendiente, según `2_docs/DEPLOY-CONTABO.md`:
+1. `.drone.yml` sigue apuntando al homelab (`host: 192.168.0.104`, `Host(typing.lab)`, sin TLS) — falta patrón Contabo (IP pública, `typexorcist.marioaraya.com`, `websecure`+`tls`+`letsencrypt`, secret `ssh_key_contabo`)
+2. **Bloqueante de infra**: registry `192.168.0.103:5000` es LAN-only — Contabo no puede hacer `docker pull` ahí sin VPN/túnel. Alternativa: GHCR/Docker Hub (pendiente decidir)
+3. Nombres de container/labels dicen `typing`/`typing-app` — renombrar a `typexorcist`
+4. No listado en tabla "Infra objetivo" / "orden de deploy" de `DEPLOY-CONTABO.md`
+5. VPS Contabo aún no provisionado — bloqueador maestro compartido con el resto del portfolio (ver `../NOTION.md`)
 
-- [x] **Countdown de auto-avance 5s → 10s** (`AUTO_ADVANCE_SECS` en `Results.tsx`) — usuario pidió más tiempo antes de saltar al siguiente texto
-- [x] **Pausa del auto-avance** — click en el círculo del countdown (dentro del botón "avanzar") togglea `paused`; muestra ▶ y congela el anillo cuando está pausado, sin disparar el avance inmediato (usa `stopPropagation` para no activar el `onClick` del botón padre). Clickear el resto del botón (nombre del boss) sigue avanzando de inmediato, sin cambios.
-- [x] Confirmado visualmente (screenshot del usuario) que el heatmap de teclas difíciles funciona correctamente en el navegador — pendiente de sesión anterior, ya resuelto
-- [x] typecheck + 38 tests pasando
+## En progreso (esta sesión)
 
-## Pendiente (próximos pasos inmediatos)
+- [ ] Nueva sección **"Mis Afirmaciones"** — mismo mecanismo que "Mis Textos" (modal, doble Enter = afirmación nueva, pegar desde Notion) pero:
+  - Sección propia, destacada arriba junto a "Game: The Textorcist"
+  - Viene pre-cargada por defecto con 9 afirmaciones de ejemplo (las "Afirmaciones 2026-Q3" del usuario)
+  - Refactor de paso: `CATEGORY_LABELS` extraído a `src/lib/categories.ts` compartido (aprovechando que se toca en ambos archivos para agregar la nueva categoría)
 
-- [ ] **Commit + push** de los 2 cambios de hoy (countdown 10s + pausa)
-- [ ] **Agregar GitHub remote** (arrastrado, varias sesiones sin resolver)
-- [ ] **Más dichos alemanes/globales** — usuario pidió 10 de cada uno; solo hay 5 entries × 2 dichos por entry
-- [ ] **Temas de color** — Light/Yellow/Coffee con `data-theme`, CSS vars, picker en header (ver IDEAS.md)
+## Pendiente (próximos pasos)
+
+- [ ] Extraer `CATEGORY_LABELS` a lib compartida (ver arriba)
+- [ ] Resolver deploy Contabo (ver checklist arriba) — requiere que el usuario provisione el VPS primero
+- [ ] Más dichos alemanes/globales si se retoma esa idea (nota vieja, quedó resuelta parcialmente al reemplazar alemanes por globales)
+- [ ] Temas de color — Light/Yellow/Coffee con `data-theme` (ver IDEAS.md)
 
 ## Notas
 
-- Este repo tiene un hook que bloquea commit/push directo a `main` (`❌ Commit directo a 'main' bloqueado` / `❌ Push directo a 'main' bloqueado`), pese a que `CLAUDE.md` dice "main branch, no PR workflow". El usuario ya confirmó 2 veces que prefiere bypass: `ALLOW_MAIN_COMMIT=1 git commit ...` y `ALLOW_PROTECTED_PUSH=1 git push gitea main`. Usar ese patrón directo la próxima vez sin volver a preguntar, salvo que el usuario diga lo contrario.
-- Gitea (`192.168.0.103:3000`) es intermitente — cae y vuelve entre pedidos. Verificar con `curl -s -o /dev/null -w "%{http_code}\n" --max-time 5 http://192.168.0.103:3000` antes de pushear; si falla, reintentar más tarde.
-- El heatmap de teclas no puede mostrar vocales acentuadas (á é í ó ú) porque el teclado virtual LATAM no tiene teclas dedicadas para ellas (se escriben con dead-key + vocal) — limitación conocida, no bug.
+- Hook bloquea commit/push directo a `main` — usar `ALLOW_MAIN_COMMIT=1 git commit ...` y pushear normal (ya no requiere flag especial para push, confirmado en sesiones recientes).
 - Caveman mode activo toda la sesión.
 
-## Arquitectura del fix de acentos (referencia, sin cambios recientes)
-
-Input pipeline en `TypingArea.tsx`:
-
-```
-keydown (window)
-  → setPressedKey visual + pause/resume solamente
-
-hidden <input type="text"> (siempre focused cuando game activo)
-  → input event: insertCompositionText data="´" → ignorar (dead key placeholder)
-  → input event: insertCompositionText data="á" (NFD len>1) → dispatch á
-  → input event: insertText data="a" → dispatch a
-  → input event: deleteContentBackward → dispatch Backspace
-  → keydown Enter → dispatch "\n"
-```
-
-## Infraestructura homelab
+## Infraestructura
 
 | Servicio | URL |
 |----------|-----|
-| App en prod | `https://typing.lab` |
+| App staging (homelab) | `https://typing.lab` |
 | Gitea repo | `http://gitea.lab/maaya/typing-app` |
+| GitHub repo | `https://github.com/MarioAraya/typexorcist-app` |
 | Drone CI | `https://drone.lab` |
+| App pública (objetivo) | `https://typexorcist.marioaraya.com` — pendiente VPS Contabo |
 
-Deploy: push a `main` → Drone → imagen en `registry.lab` → SSH a `192.168.0.104`.
-
-- Dev server: `npm run dev` → http://localhost:5173/ (o siguiente puerto libre)
-- 38 tests pasando
-- `main` branch directo, sin PR workflow (pero con hook de protección — ver Notas)
+- Dev server: `npm run dev` → http://localhost:5173/
+- 38 tests pasando, typecheck limpio

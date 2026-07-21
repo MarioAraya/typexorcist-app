@@ -7,13 +7,13 @@ import type { TextEntry, TypingState } from "./lib/types";
 import { computeStats } from "./lib/typing-engine";
 import { loadProgress, saveResult } from "./lib/progress";
 import type { ProgressMap } from "./lib/progress";
-import { loadCustomTexts } from "./lib/custom-texts";
+import { loadCustomTexts, loadAffirmations } from "./lib/custom-texts";
 import textsJson from "./data/texts.json";
 
 const entries = textsJson as TextEntry[];
 
 function allEntries(): TextEntry[] {
-  return [...entries, ...loadCustomTexts()];
+  return [...entries, ...loadCustomTexts(), ...loadAffirmations()];
 }
 
 function siblingsOf(current: TextEntry): TextEntry[] {

@@ -2,7 +2,14 @@ import { useState } from "preact/hooks";
 import type { TextEntry } from "../lib/types";
 import type { ProgressMap } from "../lib/progress";
 import texts from "../data/texts.json";
-import { addCustomTexts, loadCustomTexts, MAX_CHARS } from "../lib/custom-texts";
+import {
+  addAffirmations,
+  addCustomTexts,
+  loadAffirmations,
+  loadCustomTexts,
+  MAX_CHARS,
+} from "../lib/custom-texts";
+import { CATEGORY_LABELS as BASE_LABELS } from "../lib/categories";
 
 interface TextSelectProps {
   progress: ProgressMap;
@@ -11,11 +18,8 @@ interface TextSelectProps {
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
+  ...BASE_LABELS,
   verse: "Game: The Textorcist",
-  biblico: "Versículos Bíblicos",
-  dev: "Dev Corporate World",
-  chileno: "Dichos Chilenos",
-  global: "Dichos Globales",
 };
 
 const CATEGORY_LINKS: Record<string, string> = {
@@ -23,6 +27,19 @@ const CATEGORY_LINKS: Record<string, string> = {
 };
 
 const staticEntries = texts as TextEntry[];
+
+type ModalTarget = "afirmaciones" | "custom" | null;
+
+const MODAL_COPY: Record<Exclude<ModalTarget, null>, { title: string; hint: string }> = {
+  afirmaciones: {
+    title: "Agregar afirmaciones",
+    hint: `Pega una o varias afirmaciones (por ejemplo desde Notion). Separa cada una con una línea en blanco (Enter doble). Máximo ${MAX_CHARS} caracteres cada una.`,
+  },
+  custom: {
+    title: "Agregar textos",
+    hint: `Pega uno o varios textos. Separa cada texto con una línea en blanco (Enter doble). Máximo ${MAX_CHARS} caracteres por texto.`,
+  },
+};
 
 function BossList({
   entries,
@@ -63,8 +80,9 @@ function BossList({
 }
 
 export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectProps) {
+  const [affirmations, setAffirmations] = useState<TextEntry[]>(() => loadAffirmations());
   const [customTexts, setCustomTexts] = useState<TextEntry[]>(() => loadCustomTexts());
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTarget, setModalTarget] = useState<ModalTarget>(null);
   const [draft, setDraft] = useState("");
 
   const categories = [...new Set(staticEntries.map((e) => e.category ?? "verse"))];
@@ -73,12 +91,18 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
     label: CATEGORY_LABELS[cat] ?? cat,
     entries: staticEntries.filter((e) => (e.category ?? "verse") === cat),
   }));
+  const verseGroup = grouped.find((g) => g.category === "verse");
+  const restGroups = grouped.filter((g) => g.category !== "verse");
 
   function handleSave() {
-    if (!draft.trim()) return;
-    setCustomTexts(addCustomTexts(draft));
+    if (!draft.trim() || !modalTarget) return;
+    if (modalTarget === "afirmaciones") {
+      setAffirmations(addAffirmations(draft));
+    } else {
+      setCustomTexts(addCustomTexts(draft));
+    }
     setDraft("");
-    setModalOpen(false);
+    setModalTarget(null);
   }
 
   return (
@@ -97,7 +121,32 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
         <p class="subtitle">Pick a text. Start typing.</p>
       </header>
       <div class="sections-grid">
-        {grouped.map(({ category, label, entries: group }) => (
+        {verseGroup && (
+          <section key={verseGroup.category} class="text-section">
+            <h2 class="section-label">
+              <a href={CATEGORY_LINKS.verse} target="_blank" rel="noopener noreferrer">
+                {verseGroup.label}
+              </a>
+            </h2>
+            <BossList entries={verseGroup.entries} progress={progress} onSelect={onSelect} />
+          </section>
+        )}
+
+        <section class="text-section text-section--featured">
+          <h2 class="section-label section-label-row">
+            <span>Mis Afirmaciones</span>
+            <button
+              class="btn-add-text"
+              type="button"
+              onClick={() => setModalTarget("afirmaciones")}
+            >
+              + agregar
+            </button>
+          </h2>
+          <BossList entries={affirmations} progress={progress} onSelect={onSelect} />
+        </section>
+
+        {restGroups.map(({ category, label, entries: group }) => (
           <section key={category} class="text-section">
             <h2 class="section-label">
               {CATEGORY_LINKS[category] ? (
@@ -111,10 +160,11 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
             <BossList entries={group} progress={progress} onSelect={onSelect} />
           </section>
         ))}
+
         <section class="text-section">
           <h2 class="section-label section-label-row">
             <span>Mis Textos</span>
-            <button class="btn-add-text" type="button" onClick={() => setModalOpen(true)}>
+            <button class="btn-add-text" type="button" onClick={() => setModalTarget("custom")}>
               + agregar
             </button>
           </h2>
@@ -124,14 +174,11 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
         </section>
       </div>
 
-      {modalOpen && (
-        <div class="modal-overlay" onClick={() => setModalOpen(false)}>
+      {modalTarget && (
+        <div class="modal-overlay" onClick={() => setModalTarget(null)}>
           <div class="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Agregar textos</h3>
-            <p class="modal-hint">
-              Pega uno o varios textos. Separa cada texto con una línea en blanco (Enter
-              doble). Máximo {MAX_CHARS} caracteres por texto.
-            </p>
+            <h3>{MODAL_COPY[modalTarget].title}</h3>
+            <p class="modal-hint">{MODAL_COPY[modalTarget].hint}</p>
             <textarea
               value={draft}
               onInput={(e) => setDraft((e.target as HTMLTextAreaElement).value)}
@@ -140,7 +187,7 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
               autoFocus
             />
             <div class="modal-actions">
-              <button class="btn" type="button" onClick={() => setModalOpen(false)}>
+              <button class="btn" type="button" onClick={() => setModalTarget(null)}>
                 Cancelar
               </button>
               <button class="btn btn-primary" type="button" onClick={handleSave}>

@@ -7,18 +7,10 @@ import {
 import type { TextEntry, TypingState } from "../lib/types";
 import { recordKeyError } from "../lib/key-stats";
 import { loadSettings } from "../lib/settings";
+import { CATEGORY_LABELS } from "../lib/categories";
 import { LiveStats } from "./LiveStats";
 import { Keyboard } from "./Keyboard";
 import { DraggablePanel } from "./DraggablePanel";
-
-const CATEGORY_LABELS: Record<string, string> = {
-  verse: "The Textorcist",
-  biblico: "Versículos Bíblicos",
-  dev: "Dev Corporate World",
-  chileno: "Dichos Chilenos",
-  global: "Dichos Globales",
-  custom: "Mis Textos",
-};
 
 interface TypingAreaProps {
   text: string;
@@ -219,6 +211,14 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
     ? [...new Set(catalog.map((e) => e.category ?? "verse"))]
     : [];
 
+  function refocusHiddenInput() {
+    // Native <select> keeps DOM focus even after closing without changing
+    // value — without this, keystrokes stop reaching the hidden input.
+    requestAnimationFrame(() => {
+      if (focusedRef.current) hiddenInputRef.current?.focus();
+    });
+  }
+
   function handleCategoryChange(e: Event) {
     if (!catalog || !onJumpTo) return;
     const cat = (e.target as HTMLSelectElement).value;
@@ -257,6 +257,7 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
                 class="typing-title-select"
                 value={entry.category ?? "verse"}
                 onChange={handleCategoryChange}
+                onBlur={refocusHiddenInput}
               >
                 {categories.map((cat) => (
                   <option key={cat} value={cat}>
@@ -277,6 +278,7 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
                   const next = siblings.find((s) => s.id === id);
                   if (next) onJumpTo(next);
                 }}
+                onBlur={refocusHiddenInput}
               >
                 {siblings.map((s) => (
                   <option key={s.id} value={s.id}>

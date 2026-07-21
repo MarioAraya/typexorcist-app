@@ -80,6 +80,18 @@ body {
   gap: 6px;
 }
 
+.text-section--featured {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.text-section--featured .section-label {
+  color: var(--accent);
+  border-bottom-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
 .section-label {
   font-size: 0.68rem;
   font-family: var(--mono);

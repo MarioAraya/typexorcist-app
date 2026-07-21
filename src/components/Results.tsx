@@ -28,10 +28,14 @@ export function Results({ entry, nextEntry, state, onRestart, onNext, onBack }: 
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.code !== "Space") return;
       if ((e.target as HTMLElement).tagName === "BUTTON") return;
-      e.preventDefault();
-      setPaused((p) => !p);
+      if (e.code === "Space") {
+        e.preventDefault();
+        setPaused((p) => !p);
+      } else if (e.code === "Enter") {
+        e.preventDefault();
+        onNextRef.current();
+      }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -129,7 +133,7 @@ export function Results({ entry, nextEntry, state, onRestart, onNext, onBack }: 
           Pick another
         </button>
       </div>
-      <p class="results-hint">SPACE pausa/reanuda el avance automático</p>
+      <p class="results-hint">SPACE pausa/reanuda el avance automático · ENTER va a la siguiente lección</p>
     </div>
   );
 }
