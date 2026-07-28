@@ -2,10 +2,12 @@ const STORAGE_KEY = "textorcist:settings";
 
 export interface Settings {
   errorSoundEnabled: boolean;
+  keySoundEnabled: boolean;
 }
 
 const DEFAULT_SETTINGS: Settings = {
   errorSoundEnabled: false,
+  keySoundEnabled: false,
 };
 
 export function loadSettings(): Settings {

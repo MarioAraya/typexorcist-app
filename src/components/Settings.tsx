@@ -14,6 +14,12 @@ export function Settings({ onBack }: SettingsProps) {
     saveSettings(next);
   }
 
+  function toggleKeySound() {
+    const next = { ...settings, keySoundEnabled: !settings.keySoundEnabled };
+    setSettings(next);
+    saveSettings(next);
+  }
+
   return (
     <div class="settings-view">
       <header class="typing-header">
@@ -36,6 +42,22 @@ export function Settings({ onBack }: SettingsProps) {
             role="switch"
             aria-checked={settings.errorSoundEnabled}
             onClick={toggleErrorSound}
+          >
+            <span class="switch-knob" />
+          </button>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-text">
+            <span class="settings-row-label">Sonido de máquina de escribir</span>
+            <span class="settings-row-hint">Reproduce un clic mecánico al presionar cada tecla correcta.</span>
+          </div>
+          <button
+            class={`switch${settings.keySoundEnabled ? " switch--on" : ""}`}
+            type="button"
+            role="switch"
+            aria-checked={settings.keySoundEnabled}
+            onClick={toggleKeySound}
           >
             <span class="switch-knob" />
           </button>

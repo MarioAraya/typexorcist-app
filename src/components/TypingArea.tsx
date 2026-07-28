@@ -19,11 +19,59 @@ interface TypingAreaProps {
   catalog?: TextEntry[];
   onJumpTo?: (entry: TextEntry) => void;
   onBack?: () => void;
+  onSkip?: () => void;
   onComplete: (state: TypingState) => void;
 }
 
 function isPrintable(key: string): boolean {
   return key.normalize("NFC").length === 1;
+}
+
+/** Short filtered-noise clack — mimics a mechanical typewriter key strike. */
+function playKeySound(): void {
+  try {
+    const ctx = new AudioContext();
+    if (ctx.state === "suspended") ctx.resume();
+
+    const duration = 0.045;
+    const bufferSize = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(2800, ctx.currentTime);
+    filter.Q.value = 1.1;
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.45, ctx.currentTime);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+    // Low percussive thump layered under the noise — gives the click body.
+    const thump = ctx.createOscillator();
+    thump.type = "square";
+    thump.frequency.setValueAtTime(180, ctx.currentTime);
+    const thumpGain = ctx.createGain();
+    thumpGain.gain.setValueAtTime(0.3, ctx.currentTime);
+    thumpGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    thump.connect(thumpGain);
+    thumpGain.connect(ctx.destination);
+
+    noise.start();
+    noise.stop(ctx.currentTime + duration);
+    thump.start();
+    thump.stop(ctx.currentTime + duration);
+    thump.onended = () => ctx.close();
+  } catch {
+    // AudioContext unavailable (e.g. test env) — silently ignore
+  }
 }
 
 /** Slow, low-pitch buzz — signals a wrong key. */
@@ -46,7 +94,7 @@ function playStuckSound(): void {
   }
 }
 
-export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, onComplete }: TypingAreaProps) {
+export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, onSkip, onComplete }: TypingAreaProps) {
   const [state, setState] = useState<TypingState>(() => createState(text));
   const [now, setNow] = useState(() => Date.now());
   const [pressedKey, setPressedKey] = useState<string | null>(null);
@@ -92,6 +140,8 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
       if (next.errorCount > prev.errorCount) {
         const expected = prev.text[prev.cursor];
         if (expected !== undefined) recordKeyError(expected, key);
+      } else if (next.cursor > prev.cursor && loadSettings().keySoundEnabled) {
+        playKeySound();
       }
       if (!wasComplete && next.completedAt !== null) onCompleteRef.current(next);
       return next;
@@ -219,6 +269,13 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
     });
   }
 
+  function handleRestart() {
+    if (hiddenInputRef.current) hiddenInputRef.current.value = "";
+    setState(createState(text));
+    setFocused(true);
+    requestAnimationFrame(() => hiddenInputRef.current?.focus());
+  }
+
   function handleCategoryChange(e: Event) {
     if (!catalog || !onJumpTo) return;
     const cat = (e.target as HTMLSelectElement).value;
@@ -290,7 +347,27 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
               entry.boss
             )}
           </p>
-          <LiveStats stats={stats} />
+          <div class="typing-right">
+            <button
+              class="btn btn-ghost typing-action"
+              type="button"
+              onClick={handleRestart}
+              title="Reiniciar este texto"
+            >
+              ↻ reiniciar
+            </button>
+            {onSkip && (
+              <button
+                class="btn btn-ghost typing-action"
+                type="button"
+                onClick={onSkip}
+                title="Saltar al siguiente texto"
+              >
+                ⏭ siguiente
+              </button>
+            )}
+            <LiveStats stats={stats} />
+          </div>
         </div>
       )}
       <div class="typing-content">

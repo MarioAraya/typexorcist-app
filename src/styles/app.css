@@ -80,6 +80,25 @@ body {
   gap: 6px;
 }
 
+.text-section:not(.text-section--new-box) {
+  cursor: grab;
+}
+
+.text-section button,
+.text-section a {
+  cursor: pointer;
+}
+
+.text-section--dragging {
+  opacity: 0.4;
+}
+
+.text-section--drag-over {
+  outline: 2px dashed var(--accent);
+  outline-offset: 6px;
+  border-radius: var(--radius);
+}
+
 .text-section--featured {
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   border-radius: var(--radius);
@@ -120,17 +139,24 @@ body {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  max-height: calc(16 * (30px + 3px));
+  max-height: calc(10 * (28px + 3px));
   overflow-y: auto;
 }
 
+.boss-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .boss-item {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: 10px;
-  padding: 5px 12px;
+  padding: 4px 12px;
   background: var(--bg-raised);
   border: 1px solid transparent;
   border-radius: 7px;
@@ -149,21 +175,35 @@ body {
   transform: translateY(1px);
 }
 
-.boss-order {
-  font-family: var(--mono);
-  color: var(--accent);
-  font-size: 0.7rem;
-}
-
 .boss-name {
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.boss-count {
+.boss-delete {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
   color: var(--fg-muted);
-  font-size: 0.7rem;
-  font-family: var(--mono);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.boss-delete:hover {
+  border-color: #e0575a;
+  color: #e0575a;
 }
 
 .boss-item--done .boss-name {
@@ -195,6 +235,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.section-label-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .btn-add-text {
@@ -206,12 +254,62 @@ body {
   border-radius: 5px;
   padding: 2px 8px;
   cursor: pointer;
+  white-space: nowrap;
   transition: border-color 0.15s, color 0.15s;
 }
 
 .btn-add-text:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.btn-delete-box {
+  font-size: 0.68rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 2px 6px;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: border-color 0.15s, opacity 0.15s;
+}
+
+.btn-delete-box:hover {
+  border-color: #e0575a;
+  opacity: 1;
+}
+
+.text-section--new-box {
+  align-self: stretch;
+}
+
+.btn-new-box {
+  height: 100%;
+  min-height: 60px;
+  width: 100%;
+  background: transparent;
+  border: 1px dashed var(--fg-dim);
+  border-radius: var(--radius);
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.btn-new-box:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.modal-title-input {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--fg-dim);
+  background: var(--bg);
+  color: var(--fg);
 }
 
 .modal-overlay {
@@ -360,6 +458,19 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--fg-muted);
+}
+
+.typing-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: flex-end;
+}
+
+.typing-action {
+  font-size: 0.68rem;
+  padding: 5px 10px;
+  white-space: nowrap;
 }
 
 .live-stats {
@@ -736,7 +847,6 @@ body {
 
 .results-heatmap {
   width: 100%;
-  max-width: 720px;
 }
 
 .results-heatmap-title {
@@ -869,4 +979,39 @@ body {
   fill: var(--accent);
   text-anchor: middle;
   dominant-baseline: middle;
+}
+
+/* ---------- Desktop: widen typing view to use spare horizontal space ---------- */
+
+@media (min-width: 1300px) {
+  .app--type {
+    max-width: 1180px;
+  }
+
+  .typing-text {
+    font-size: 2.1rem;
+    line-height: 2.9rem;
+  }
+
+  .kb {
+    padding: 22px 26px;
+    gap: 8px;
+  }
+
+  .kb-row {
+    gap: 8px;
+  }
+
+  .kb-key {
+    height: 54px;
+    font-size: 0.9rem;
+  }
+
+  .stat-value {
+    font-size: 1.3rem;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+  }
 }
