@@ -5,7 +5,8 @@ import {
   createState,
 } from "../lib/typing-engine";
 import type { TextEntry, TypingState } from "../lib/types";
-import { recordKeyError } from "../lib/key-stats";
+import type { TextProgress } from "../lib/progress";
+import { loadKeyStats, recordKeyError } from "../lib/key-stats";
 import { loadSettings } from "../lib/settings";
 import { CATEGORY_LABELS } from "../lib/categories";
 import { LiveStats } from "./LiveStats";
@@ -20,6 +21,8 @@ interface TypingAreaProps {
   onJumpTo?: (entry: TextEntry) => void;
   onBack?: () => void;
   onSkip?: () => void;
+  isLastInGroup?: boolean;
+  best?: TextProgress;
   onComplete: (state: TypingState) => void;
 }
 
@@ -94,11 +97,14 @@ function playStuckSound(): void {
   }
 }
 
-export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, onSkip, onComplete }: TypingAreaProps) {
+export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, onSkip, isLastInGroup, best, onComplete }: TypingAreaProps) {
   const [state, setState] = useState<TypingState>(() => createState(text));
   const [now, setNow] = useState(() => Date.now());
   const [pressedKey, setPressedKey] = useState<string | null>(null);
   const [focused, setFocused] = useState(true);
+  const [keyErrorCounts, setKeyErrorCounts] = useState<Record<string, number>>(
+    () => loadKeyStats().errors,
+  );
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
   const prevStuckKey = useRef<string | null>(null);
@@ -139,7 +145,10 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
       const next = applyKeystroke(prev, key, Date.now());
       if (next.errorCount > prev.errorCount) {
         const expected = prev.text[prev.cursor];
-        if (expected !== undefined) recordKeyError(expected, key);
+        if (expected !== undefined) {
+          recordKeyError(expected, key);
+          setKeyErrorCounts(loadKeyStats().errors);
+        }
       } else if (next.cursor > prev.cursor && loadSettings().keySoundEnabled) {
         playKeySound();
       }
@@ -149,11 +158,16 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
   });
 
   // Hidden input: captures ALL character input including dead-key composed chars (á é ó ú ñ).
-  // macOS Chrome fires keydown with the base letter (e.g. "a") for dead-key sequences — the
-  // composed character only appears in the input event on a focused editable element.
+  // Dead-key sequences (´ + vowel) go through the standard CompositionEvent API —
+  // compositionstart/compositionend — which both Chrome and Safari support, unlike the
+  // "insertCompositionText" InputEvent.inputType, which Safari doesn't reliably report.
+  // While composing we ignore "input" events entirely and act only on compositionend,
+  // which carries the final composed character in e.data.
   useEffect(() => {
     const input = hiddenInputRef.current;
     if (!input) return;
+
+    let composing = false;
 
     function onHiddenKeyDown(e: KeyboardEvent) {
       if (e.key === "Enter") {
@@ -162,20 +176,22 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
       }
     }
 
+    function onCompositionStart() {
+      composing = true;
+    }
+
+    function onCompositionEnd(e: CompositionEvent) {
+      composing = false;
+      input!.value = "";
+      if (!e.data) return;
+      const char = e.data.normalize("NFC");
+      if (isPrintable(char) && focusedRef.current) dispatchKeyRef.current(char);
+    }
+
     function onHiddenInput(e: Event) {
       const ie = e as InputEvent;
-      if (ie.inputType === "insertCompositionText") {
-        // ´  → bare diacritic placeholder (NFD length = 1): leave in input, wait for next key
-        // á  → composed letter (NFD length > 1): dispatch and reset
-        if (!ie.data) return;
-        const char = ie.data.normalize("NFC");
-        if (isPrintable(char) && char.normalize("NFD").length > 1) {
-          input!.value = "";
-          if (focusedRef.current) dispatchKeyRef.current(char);
-        }
-        return;
-      }
-      input!.value = ""; // reset after every non-composition event
+      if (composing || ie.isComposing) return; // wait for compositionend
+      input!.value = "";
       if (!focusedRef.current) return;
       if (ie.inputType === "deleteContentBackward") {
         dispatchKeyRef.current("Backspace");
@@ -186,9 +202,13 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
     }
 
     input.addEventListener("keydown", onHiddenKeyDown);
+    input.addEventListener("compositionstart", onCompositionStart);
+    input.addEventListener("compositionend", onCompositionEnd);
     input.addEventListener("input", onHiddenInput);
     return () => {
       input.removeEventListener("keydown", onHiddenKeyDown);
+      input.removeEventListener("compositionstart", onCompositionStart);
+      input.removeEventListener("compositionend", onCompositionEnd);
       input.removeEventListener("input", onHiddenInput);
     };
   }, []);
@@ -348,25 +368,41 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
             )}
           </p>
           <div class="typing-right">
-            <button
-              class="btn btn-ghost typing-action"
-              type="button"
-              onClick={handleRestart}
-              title="Reiniciar este texto"
-            >
-              ↻ reiniciar
-            </button>
-            {onSkip && (
+            <div class="typing-right-top">
               <button
                 class="btn btn-ghost typing-action"
                 type="button"
-                onClick={onSkip}
-                title="Saltar al siguiente texto"
+                onClick={handleRestart}
+                title="Reiniciar este texto"
               >
-                ⏭ siguiente
+                ↻ reiniciar
               </button>
+              {onSkip && (
+                <button
+                  class="btn btn-ghost typing-action"
+                  type="button"
+                  onClick={onSkip}
+                  title={
+                    isLastInGroup
+                      ? "Último texto — saltar repite desde el inicio"
+                      : "Saltar al siguiente texto"
+                  }
+                >
+                  ⏭ siguiente
+                </button>
+              )}
+              <LiveStats stats={stats} />
+            </div>
+            {isLastInGroup && (
+              <p class="last-in-group-notice last-in-group-notice--inline">
+                🔁 último texto — repite desde el inicio
+              </p>
             )}
-            <LiveStats stats={stats} />
+            {best && (
+              <p class="best-reference">
+                Mejor: {best.wpm} wpm · {best.accuracy}% · {best.errors ?? "—"} err · {best.timeSeconds ?? "—"}s
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -396,7 +432,7 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
           </p>
         </DraggablePanel>
         <DraggablePanel id="keyboard">
-          <Keyboard expectedKey={expectedKey} pressedKey={pressedKey} />
+          <Keyboard expectedKey={expectedKey} pressedKey={pressedKey} errorCounts={keyErrorCounts} />
         </DraggablePanel>
         {paused && (
           <div class="pause-overlay" onClick={() => { setFocused(true); hiddenInputRef.current?.focus(); }}>

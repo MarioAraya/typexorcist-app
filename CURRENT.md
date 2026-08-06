@@ -1,57 +1,52 @@
 # CURRENT — TypeXorcist (ex Textorcist Typing)
 
-Última sesión: 2026-07-21
+Última sesión: 2026-08-02
 
-## Completado esta sesión y anteriores recientes
+## En progreso
 
-- [x] Pantalla Configuración (`Settings.tsx`) — toggle sonido de error, **off por defecto**, volumen atenuado (gain 0.18→0.06)
-- [x] "Mis Textos" — modal para agregar textos propios (doble Enter = texto nuevo, cap 1000 chars/texto, `localStorage`)
-- [x] **"Mis Afirmaciones"** — nueva sección destacada (borde/tinte de acento) junto a "Game: The Textorcist", pre-cargada con 9 afirmaciones de ejemplo del usuario. Mismo mecanismo que "Mis Textos" (modal, pegar desde Notion, doble Enter = entrada nueva)
-- [x] `custom-texts.ts` generalizado a "buckets" reutilizables (Mis Textos / Mis Afirmaciones)
-- [x] `CATEGORY_LABELS` extraído a `src/lib/categories.ts` — arregla la duplicación entre `TextSelect.tsx` y `TypingArea.tsx`
-- [x] Dropdowns de categoría y texto en el header del typing view (saltar sin volver a selección)
-- [x] **Fix de foco**: los `<select>` de categoría/texto retenían el foco del DOM tras cerrarse (incluso sin cambiar valor), bloqueando el input oculto que captura el tecleo → no se podía seguir escribiendo. Arreglado con `onBlur` que reenfoca el input oculto vía `requestAnimationFrame`
-- [x] Results: `SPACE` pausa/reanuda auto-avance, **`ENTER` va a la siguiente lección de inmediato**, botón "Siguiente — {boss}" explícito
-- [x] Reemplazados 5 dichos alemanes por 5 dichos globales nuevos
-- [x] Layout: teclado top-anchored (ya no centrado verticalmente), header compacto
-- [x] `index.html`: título, meta description, OG tags, favicon emoji ⌨️
-- [x] Renombrado de marca: **TypeXorcist** (antes "Textorcist Typing")
-- [x] Repo GitHub creado y conectado: `origin` → `https://github.com/MarioAraya/typexorcist-app.git`
-- [x] `README.md` agregado
-- [x] Entry en `marioaraya.com/src/data/projects.ts` (card "Typing.Textorcist")
-- [x] **Commit `b626c1a` pusheado a `gitea` y `origin` (GitHub)** — working tree limpio, sin cambios pendientes
-- [x] typecheck + 38 tests pasando + build limpio (verificado con Playwright headless)
+### Mejoras post-commit `0603014` (sin commitear)
 
-## Revisión seguridad/refactor/deploy (2026-07-18, sigue vigente)
+**Completado esta sesión:**
+- [x] **Fix vocales con tilde (á é í ó ú ñ) cross-browser** — `TypingArea.tsx`: reemplazado el detector basado en `InputEvent.inputType === "insertCompositionText"` (no confiable en Safari) por el CompositionEvent API estándar (`compositionstart`/`compositionend`). Mientras `composing === true` se ignora el evento `input`; el carácter final se toma de `e.data` en `compositionend`, normalizado con `.normalize("NFC")`. Verificado funcionando en textos **old y new**.
+- [x] `custom-texts.ts`: `normalizeEntries()` — normaliza a NFC entradas ya persistidas en localStorage que quedaron guardadas en unicode descompuesto (pegados desde Notion, etc.) — así el fix también corrige texto viejo ya guardado, no solo lo nuevo. `parseCustomTexts`/`parseMultiBoxSections` también normalizan el input crudo a NFC antes de procesar.
+- [x] `custom-texts.ts`: overrides por categoría estática (`getCategoryEntries`, `addTextsToCategory`, `deleteCategoryEntry`) — permite agregar/borrar textos sobre categorías fijas de `texts.json` sin tocar el archivo, vía localStorage (`textorcist:category-extras` / `textorcist:category-deleted`)
+- [x] `custom-texts.ts`: `parseMultiBoxSections` + `createBoxesFromPaste` — pega texto con headers `**Título**` y separadores `---`, se auto-divide en cajas de 5 items por sección
+- [x] `progress.ts`: cada métrica (wpm/accuracy/errors/timeSeconds) guarda su propio mejor valor independiente
+- [x] `loadLastEntryId`/`saveLastEntryId` en `progress.ts` — recuerda último texto completado
+- [x] `TextSelect.tsx`: sección destacada dinámica (`findSectionKeyFor`) — resalta la caja/categoría del último texto completado
+- [x] `Results.tsx`: badges de delta (+/-) por métrica comparando contra `previousBest`
+- [x] `TypingArea.tsx` + `app.tsx`: aviso "🔁 último texto del grupo" (`isLastInGroup`)
+- [x] `TypingArea.tsx`: referencia "Mejor: X wpm · Y% · Z err · Ws" visible mientras se escribe (prop `best`)
+- [x] `Keyboard` recibe `errorCounts` en vivo (antes solo al final)
+- [x] typecheck limpio + tests pasando (verificado esta sesión)
 
-**Seguridad** — limpio, nada urgente:
-- Sin `dangerouslySetInnerHTML`/`innerHTML`/`eval`, `npm audit` → 0 vulnerabilidades
-- Menor: `custom-texts.ts` no limita cantidad total de entries (solo 1000 chars/texto c/u)
-- Menor: `nginx.conf` sin headers CSP
-- IPs LAN/`.lab` en `.drone.yml`/`CURRENT.md`/`DEPLOY.md` públicas en GitHub — decisión tomada: dejarlo (mismo patrón que `timer-app`/`vgradio`)
+**Decisiones tomadas:**
+- Mejor personal ahora es por-métrica, no un único registro ganado por wpm
+- Fix de tildes usa CompositionEvent API en vez de heurísticas sobre `inputType` — ver memoria guardada `feedback_deadkey_composition` para no repetir el bug (Safari no reporta `insertCompositionText` de forma confiable)
 
-**Refactor** — resuelto:
-- ~~`CATEGORY_LABELS` duplicado~~ → extraído a `src/lib/categories.ts` esta sesión
+**Preguntas pendientes antes de continuar:**
+1. ¿Commitear ya estos cambios o seguir iterando? (working tree tiene varios archivos modificados sin commit)
 
-**Deploy Contabo** — sigue pendiente, según `2_docs/DEPLOY-CONTABO.md`:
-1. `.drone.yml` sigue apuntando al homelab (`host: 192.168.0.104`, `Host(typing.lab)`, sin TLS) — falta patrón Contabo (IP pública, `typexorcist.marioaraya.com`, `websecure`+`tls`+`letsencrypt`, secret `ssh_key_contabo`)
-2. **Bloqueante de infra**: registry `192.168.0.103:5000` es LAN-only — Contabo no puede hacer `docker pull` ahí sin VPN/túnel. Alternativa: GHCR/Docker Hub (pendiente decidir)
-3. Nombres de container/labels dicen `typing`/`typing-app` — renombrar a `typexorcist`
-4. No listado en tabla "Infra objetivo" / "orden de deploy" de `DEPLOY-CONTABO.md`
-5. VPS Contabo aún no provisionado — bloqueador maestro compartido con el resto del portfolio (ver `../NOTION.md`)
+## Completado sesiones anteriores (resumen, ver `git log` para detalle)
+
+- Cajas de texto reordenables, sonido de máquina de escribir, botones reiniciar/siguiente (`0603014`)
+- "Mis Afirmaciones", ENTER avanza en resultados, fix foco tras dropdowns (`b626c1a`)
+- Pantalla Configuración, textos propios, dropdowns de navegación (`d52ea99`)
 
 ## Pendiente (próximos pasos inmediatos)
 
-- [ ] Resolver deploy Contabo (ver checklist arriba) — requiere que el usuario provisione el VPS primero
-- [ ] Decidir si "Mis Textos"/"Mis Afirmaciones" necesitan función de borrar entradas (hoy no existe UI para eliminar, solo agregar)
-- [ ] Cap opcional al número total de entries en custom-texts.ts (hoy solo cap por caracteres, no por cantidad)
+- [ ] Commitear cambios actuales (fix de tildes + overrides de categoría + multi-box paste + mejoras de progreso/resultados)
+- [ ] Resolver deploy Contabo — requiere que el usuario provisione el VPS primero (bloqueador maestro, ver `../NOTION.md`)
+- [ ] Decidir si "Mis Textos"/"Mis Afirmaciones" necesitan función de borrar entradas (hoy solo agregar) — nota: categorías estáticas ya tienen `deleteCategoryEntry`
+- [ ] Cap opcional al número total de entries en `custom-texts.ts` (hoy solo cap por caracteres)
 - [ ] Temas de color — Light/Yellow/Coffee con `data-theme` (ver IDEAS.md)
 
 ## Notas
 
-- Hook bloquea commit/push directo a `main` — usar `ALLOW_MAIN_COMMIT=1 git commit ...`; el push ya no requiere flag especial (confirmado).
-- Verificación visual en este entorno: sin browser MCP conectado, se usa Playwright headless vía `cd /Users/maaya/dev/timer-app && node -e "..."` (playwright instalado ahí, no en este repo) para levantar `npm run dev` + screenshots.
+- Hook bloquea commit/push directo a `main` — usar `ALLOW_MAIN_COMMIT=1 git commit ...`; push no requiere flag especial.
+- Verificación visual sin browser MCP: Playwright headless vía `cd /Users/maaya/dev/timer-app && node -e "..."`.
 - Caveman mode activo toda la sesión.
+- **Bug de tildes (resuelto 2026-08-02):** si en el futuro aparecen problemas con vocales acentuadas o ñ en algún input, revisar primero si se está usando `InputEvent.inputType` para detectar composición — Safari no lo reporta bien. Usar `compositionstart`/`compositionend` en su lugar (ver memoria `feedback_deadkey_composition`).
 
 ## Infraestructura
 
@@ -64,4 +59,3 @@
 | App pública (objetivo) | `https://typexorcist.marioaraya.com` — pendiente VPS Contabo |
 
 - Dev server: `npm run dev` → http://localhost:5173/
-- 38 tests pasando, typecheck limpio, build limpio

@@ -2,14 +2,19 @@ import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import type { TextEntry } from "../lib/types";
 import type { ProgressMap } from "../lib/progress";
+import { loadLastEntryId } from "../lib/progress";
 import texts from "../data/texts.json";
 import {
   addAffirmations,
   addTextsToBox,
+  addTextsToCategory,
   createBox,
+  createBoxesFromPaste,
   deleteAffirmation,
   deleteBox,
   deleteBoxEntry,
+  deleteCategoryEntry,
+  getCategoryEntries,
   loadAffirmations,
   loadBoxes,
   MAX_CHARS,
@@ -35,6 +40,7 @@ const CATEGORY_LINKS: Record<string, string> = {
 const staticEntries = texts as TextEntry[];
 
 const ORDER_KEY = "textorcist:section-order";
+const EXPANDED_KEY = "textorcist:expanded-sections";
 
 function loadOrder(): string[] {
   try {
@@ -53,9 +59,28 @@ function saveOrder(order: string[]): void {
   }
 }
 
+/** Sections default to collapsed; only keys the user explicitly opened are stored here. */
+function loadExpanded(): string[] {
+  try {
+    const raw = localStorage.getItem(EXPANDED_KEY);
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveExpanded(keys: string[]): void {
+  try {
+    localStorage.setItem(EXPANDED_KEY, JSON.stringify(keys));
+  } catch {
+    // ignore
+  }
+}
+
 type ModalState =
   | { kind: "afirmaciones" }
   | { kind: "box"; boxId: string; boxTitle: string }
+  | { kind: "category"; category: string; categoryLabel: string }
   | { kind: "new-box" }
   | null;
 
@@ -64,11 +89,13 @@ function BossList({
   progress,
   onSelect,
   onDeleteEntry,
+  onAdd,
 }: {
   entries: TextEntry[];
   progress: ProgressMap;
   onSelect: (entry: TextEntry) => void;
   onDeleteEntry?: (entryId: string) => void;
+  onAdd?: () => void;
 }) {
   return (
     <ul class="boss-list">
@@ -103,6 +130,13 @@ function BossList({
           </li>
         );
       })}
+      {onAdd && (
+        <li class="boss-row">
+          <button class="boss-add-row" type="button" onClick={onAdd}>
+            + agregar
+          </button>
+        </li>
+      )}
     </ul>
   );
 }
@@ -151,17 +185,32 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
   const [draft, setDraft] = useState("");
   const [titleDraft, setTitleDraft] = useState("");
   const [order, setOrder] = useState<string[]>(() => loadOrder());
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(loadExpanded()));
   const [draggedKey, setDraggedKey] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
+  // Bump forces a re-read of localStorage-backed category overrides after add/delete.
+  const [, setCategoryBump] = useState(0);
 
   const categories = [...new Set(staticEntries.map((e) => e.category ?? "verse"))];
   const grouped = categories.map((cat) => ({
     category: cat,
     label: CATEGORY_LABELS[cat] ?? cat,
-    entries: staticEntries.filter((e) => (e.category ?? "verse") === cat),
+    entries: getCategoryEntries(cat, staticEntries.filter((e) => (e.category ?? "verse") === cat)),
   }));
   const verseGroup = grouped.find((g) => g.category === "verse");
   const restGroups = grouped.filter((g) => g.category !== "verse");
+
+  function findSectionKeyFor(entryId: string | null): string | null {
+    if (!entryId) return null;
+    if (affirmations.some((e) => e.id === entryId)) return "afirmaciones";
+    const box = boxes.find((b) => b.entries.some((e) => e.id === entryId));
+    if (box) return `box:${box.id}`;
+    const staticEntry = staticEntries.find((e) => e.id === entryId);
+    if (staticEntry) return `cat:${staticEntry.category ?? "verse"}`;
+    return null;
+  }
+
+  const featuredKey = findSectionKeyFor(loadLastEntryId());
 
   const defaultKeys = [
     ...(verseGroup ? ["cat:verse"] : []),
@@ -173,6 +222,59 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
   const persisted = order.filter((k) => known.has(k));
   const missing = defaultKeys.filter((k) => !persisted.includes(k));
   const orderedKeys = [...persisted, ...missing];
+
+  function toggleExpanded(key: string) {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      saveExpanded([...next]);
+      return next;
+    });
+  }
+
+  const allExpanded = orderedKeys.length > 0 && orderedKeys.every((k) => expanded.has(k));
+
+  function toggleAllExpanded() {
+    const next = allExpanded ? new Set<string>() : new Set(orderedKeys);
+    setExpanded(next);
+    saveExpanded([...next]);
+  }
+
+  function handleHeaderClick(e: MouseEvent, key: string) {
+    if ((e.target as HTMLElement).closest("button, a")) return;
+    toggleExpanded(key);
+  }
+
+  function isSectionComplete(entries: TextEntry[]): boolean {
+    return entries.length > 0 && entries.every((e) => progress[e.id]);
+  }
+
+  function avgWpm(entries: TextEntry[]): number | null {
+    if (!isSectionComplete(entries)) return null;
+    const total = entries.reduce((sum, e) => sum + progress[e.id].wpm, 0);
+    return Math.round(total / entries.length);
+  }
+
+  function sectionHeaderClass(key: string, entries: TextEntry[]): string {
+    const isComplete = isSectionComplete(entries);
+    return [
+      "section-label",
+      "section-label-row",
+      expanded.has(key) && "section-label-row--expanded",
+      isComplete && "section-label-row--complete",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  /** Appends newly-created box keys to the persisted order so they land at the very end. */
+  function appendBoxKeysToOrder(newBoxIds: string[]) {
+    if (newBoxIds.length === 0) return;
+    const next = [...order, ...newBoxIds.map((id) => `box:${id}`)];
+    setOrder(next);
+    saveOrder(next);
+  }
 
   function closeModal() {
     setModalTarget(null);
@@ -188,11 +290,30 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
     } else if (modalTarget.kind === "box") {
       if (!draft.trim()) return;
       setBoxes(addTextsToBox(modalTarget.boxId, draft));
+    } else if (modalTarget.kind === "category") {
+      if (!draft.trim()) return;
+      addTextsToCategory(modalTarget.category, draft);
+      setCategoryBump((n) => n + 1);
     } else {
-      if (!titleDraft.trim() || !draft.trim()) return;
-      setBoxes(createBox(titleDraft.trim(), draft));
+      if (!draft.trim()) return;
+      const previousIds = new Set(boxes.map((b) => b.id));
+      const fromPaste = createBoxesFromPaste(draft);
+      if (fromPaste) {
+        setBoxes(fromPaste);
+        appendBoxKeysToOrder(fromPaste.filter((b) => !previousIds.has(b.id)).map((b) => b.id));
+      } else {
+        if (!titleDraft.trim()) return;
+        const updated = createBox(titleDraft.trim(), draft);
+        setBoxes(updated);
+        appendBoxKeysToOrder(updated.filter((b) => !previousIds.has(b.id)).map((b) => b.id));
+      }
     }
     closeModal();
+  }
+
+  function handleDeleteCategoryEntry(category: string, entryId: string) {
+    deleteCategoryEntry(category, entryId);
+    setCategoryBump((n) => n + 1);
   }
 
   function handleDeleteBox(box: TextBox) {
@@ -241,12 +362,17 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
             title: `Agregar a "${modalTarget.boxTitle}"`,
             hint: `Pega uno o varios textos. Separa cada texto con una línea en blanco (Enter doble). Máximo ${MAX_CHARS} caracteres por texto.`,
           }
-        : modalTarget?.kind === "new-box"
+        : modalTarget?.kind === "category"
           ? {
-              title: "Nueva caja de textos",
-              hint: `Dale un título a la caja y pega uno o varios textos, separados por una línea en blanco (Enter doble). Máximo ${MAX_CHARS} caracteres por texto.`,
+              title: `Agregar a "${modalTarget.categoryLabel}"`,
+              hint: `Pega uno o varios textos. Separa cada texto con una línea en blanco (Enter doble). Máximo ${MAX_CHARS} caracteres por texto.`,
             }
-          : null;
+          : modalTarget?.kind === "new-box"
+            ? {
+                title: "Nueva caja de textos",
+                hint: `Dale un título a la caja y pega uno o varios textos, separados por una línea en blanco (Enter doble). También puedes pegar varias secciones tituladas **Así** (por ejemplo desde Notion): cada título se convierte en su propia caja, con 5 textos por caja — en ese caso el título de abajo no se usa. Máximo ${MAX_CHARS} caracteres por texto.`,
+              }
+            : null;
 
   function renderSection(key: string) {
     const dragProps = {
@@ -257,40 +383,59 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
       onDragOver: handleDragOver,
       onDrop: handleDrop,
       onDragEnd: handleDragEnd,
+      className: key === featuredKey ? "text-section--featured" : undefined,
     };
 
     if (key === "cat:verse" && verseGroup) {
       return (
         <DraggableSection key={key} {...dragProps}>
-          <h2 class="section-label">
-            <a href={CATEGORY_LINKS.verse} target="_blank" rel="noopener noreferrer">
-              {verseGroup.label}
-            </a>
+          <h2 class={sectionHeaderClass(key, verseGroup.entries)} onClick={(e) => handleHeaderClick(e, key)}>
+            <span class="section-label-title">
+              <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
+              <a href={CATEGORY_LINKS.verse} target="_blank" rel="noopener noreferrer">
+                {verseGroup.label}
+              </a>
+            </span>
+            {avgWpm(verseGroup.entries) !== null && (
+              <span class="section-label-wpm">{avgWpm(verseGroup.entries)} wpm</span>
+            )}
           </h2>
-          <BossList entries={verseGroup.entries} progress={progress} onSelect={onSelect} />
+          {expanded.has(key) && (
+            <BossList
+              entries={verseGroup.entries}
+              progress={progress}
+              onSelect={onSelect}
+              onDeleteEntry={(id) => handleDeleteCategoryEntry("verse", id)}
+              onAdd={() =>
+                setModalTarget({ kind: "category", category: "verse", categoryLabel: verseGroup.label })
+              }
+            />
+          )}
         </DraggableSection>
       );
     }
 
     if (key === "afirmaciones") {
       return (
-        <DraggableSection key={key} {...dragProps} className="text-section--featured">
-          <h2 class="section-label section-label-row">
-            <span>Mis Afirmaciones</span>
-            <button
-              class="btn-add-text"
-              type="button"
-              onClick={() => setModalTarget({ kind: "afirmaciones" })}
-            >
-              + agregar
-            </button>
+        <DraggableSection key={key} {...dragProps}>
+          <h2 class={sectionHeaderClass(key, affirmations)} onClick={(e) => handleHeaderClick(e, key)}>
+            <span class="section-label-title">
+              <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
+              <span>Mis Afirmaciones</span>
+            </span>
+            {avgWpm(affirmations) !== null && (
+              <span class="section-label-wpm">{avgWpm(affirmations)} wpm</span>
+            )}
           </h2>
-          <BossList
-            entries={affirmations}
-            progress={progress}
-            onSelect={onSelect}
-            onDeleteEntry={(id) => setAffirmations(deleteAffirmation(id))}
-          />
+          {expanded.has(key) && (
+            <BossList
+              entries={affirmations}
+              progress={progress}
+              onSelect={onSelect}
+              onDeleteEntry={(id) => setAffirmations(deleteAffirmation(id))}
+              onAdd={() => setModalTarget({ kind: "afirmaciones" })}
+            />
+          )}
         </DraggableSection>
       );
     }
@@ -301,16 +446,32 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
       if (!group) return null;
       return (
         <DraggableSection key={key} {...dragProps}>
-          <h2 class="section-label">
-            {CATEGORY_LINKS[category] ? (
-              <a href={CATEGORY_LINKS[category]} target="_blank" rel="noopener noreferrer">
-                {group.label}
-              </a>
-            ) : (
-              group.label
+          <h2 class={sectionHeaderClass(key, group.entries)} onClick={(e) => handleHeaderClick(e, key)}>
+            <span class="section-label-title">
+              <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
+              <span>
+                {CATEGORY_LINKS[category] ? (
+                  <a href={CATEGORY_LINKS[category]} target="_blank" rel="noopener noreferrer">
+                    {group.label}
+                  </a>
+                ) : (
+                  group.label
+                )}
+              </span>
+            </span>
+            {avgWpm(group.entries) !== null && (
+              <span class="section-label-wpm">{avgWpm(group.entries)} wpm</span>
             )}
           </h2>
-          <BossList entries={group.entries} progress={progress} onSelect={onSelect} />
+          {expanded.has(key) && (
+            <BossList
+              entries={group.entries}
+              progress={progress}
+              onSelect={onSelect}
+              onDeleteEntry={(id) => handleDeleteCategoryEntry(category, id)}
+              onAdd={() => setModalTarget({ kind: "category", category, categoryLabel: group.label })}
+            />
+          )}
         </DraggableSection>
       );
     }
@@ -321,16 +482,15 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
       if (!box) return null;
       return (
         <DraggableSection key={key} {...dragProps}>
-          <h2 class="section-label section-label-row">
-            <span>{box.title}</span>
+          <h2 class={sectionHeaderClass(key, box.entries)} onClick={(e) => handleHeaderClick(e, key)}>
+            <span class="section-label-title">
+              <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
+              <span>{box.title}</span>
+            </span>
             <span class="section-label-actions">
-              <button
-                class="btn-add-text"
-                type="button"
-                onClick={() => setModalTarget({ kind: "box", boxId: box.id, boxTitle: box.title })}
-              >
-                + agregar
-              </button>
+              {avgWpm(box.entries) !== null && (
+                <span class="section-label-wpm">{avgWpm(box.entries)} wpm</span>
+              )}
               <button
                 class="btn-delete-box"
                 type="button"
@@ -342,12 +502,15 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
               </button>
             </span>
           </h2>
-          <BossList
-            entries={box.entries}
-            progress={progress}
-            onSelect={onSelect}
-            onDeleteEntry={(id) => setBoxes(deleteBoxEntry(box.id, id))}
-          />
+          {expanded.has(key) && (
+            <BossList
+              entries={box.entries}
+              progress={progress}
+              onSelect={onSelect}
+              onDeleteEntry={(id) => setBoxes(deleteBoxEntry(box.id, id))}
+              onAdd={() => setModalTarget({ kind: "box", boxId: box.id, boxTitle: box.title })}
+            />
+          )}
         </DraggableSection>
       );
     }
@@ -357,31 +520,44 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
 
   return (
     <div class="text-select">
-      <button
-        class="btn btn-ghost settings-btn"
-        type="button"
-        onClick={onOpenSettings}
-        aria-label="Configuración"
-        title="Configuración"
-      >
-        ⚙
-      </button>
+      <div class="header-actions">
+        <button
+          class="btn btn-ghost collapse-all-btn"
+          type="button"
+          onClick={toggleAllExpanded}
+          aria-label={allExpanded ? "Colapsar todas" : "Expandir todas"}
+          title={allExpanded ? "Colapsar todas" : "Expandir todas"}
+        >
+          {allExpanded ? "⊟" : "⊞"}
+        </button>
+        <button
+          class="btn btn-ghost settings-btn"
+          type="button"
+          onClick={onOpenSettings}
+          aria-label="Configuración"
+          title="Configuración"
+        >
+          ⚙
+        </button>
+      </div>
       <header class="select-header">
         <h1 class="title">Touch-typing-training</h1>
-        <p class="subtitle">Pick a text. Start typing.</p>
+        <p class="subtitle">Pick a text, add your own, and start typing.</p>
       </header>
-      <div class="sections-grid">
-        {orderedKeys.map((key) => renderSection(key))}
-
-        <section class="text-section text-section--new-box">
+      <div class="board-layout">
+        <div class="text-section--new-box">
           <button
             class="btn-new-box"
             type="button"
             onClick={() => setModalTarget({ kind: "new-box" })}
+            title="Nueva caja de textos"
+            aria-label="Nueva caja de textos"
           >
-            + Nueva caja de textos
+            +
           </button>
-        </section>
+        </div>
+
+        <div class="sections-grid">{orderedKeys.map((key) => renderSection(key))}</div>
       </div>
 
       {modalTarget && modalCopy && (

@@ -6,7 +6,7 @@ import { Settings } from "./components/Settings";
 import type { TextEntry, TypingState } from "./lib/types";
 import { computeStats } from "./lib/typing-engine";
 import { loadProgress, saveResult } from "./lib/progress";
-import type { ProgressMap } from "./lib/progress";
+import type { ProgressMap, TextProgress } from "./lib/progress";
 import { loadBoxes, loadAffirmations } from "./lib/custom-texts";
 import textsJson from "./data/texts.json";
 
@@ -30,11 +30,17 @@ function nextEntry(current: TextEntry): TextEntry {
   return next ?? pool[0];
 }
 
+/** True when `current` is the last text in its group — the next one wraps back to the start. */
+function isLastInGroup(current: TextEntry): boolean {
+  const pool = siblingsOf(current);
+  return pool.length > 1 && !pool.some((e) => e.order === current.order + 1);
+}
+
 type View =
   | { name: "select" }
   | { name: "settings" }
   | { name: "type"; entry: TextEntry; runId: number }
-  | { name: "results"; entry: TextEntry; state: TypingState };
+  | { name: "results"; entry: TextEntry; state: TypingState; previousBest?: TextProgress };
 
 export function App() {
   const [view, setView] = useState<View>({ name: "select" });
@@ -80,10 +86,15 @@ export function App() {
           onJumpTo={(entry) => setView({ name: "type", entry, runId: 0 })}
           onBack={() => setView({ name: "select" })}
           onSkip={() => setView({ name: "type", entry: nextEntry(view.entry), runId: 0 })}
+          isLastInGroup={isLastInGroup(view.entry)}
+          best={progress[view.entry.id]}
           onComplete={(state) => {
             const stats = computeStats(state, Date.now());
-            setProgress(saveResult(view.entry.id, stats.wpm, stats.accuracy));
-            setView({ name: "results", entry: view.entry, state });
+            const previousBest = progress[view.entry.id];
+            setProgress(
+              saveResult(view.entry.id, stats.wpm, stats.accuracy, stats.errors, stats.elapsedSeconds),
+            );
+            setView({ name: "results", entry: view.entry, state, previousBest });
           }}
         />
       )}
@@ -92,7 +103,9 @@ export function App() {
         <Results
           entry={view.entry}
           nextEntry={nextEntry(view.entry)}
+          isLastInGroup={isLastInGroup(view.entry)}
           state={view.state}
+          previousBest={view.previousBest}
           onRestart={() =>
             setView({ name: "type", entry: view.entry, runId: Date.now() })
           }

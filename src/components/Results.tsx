@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { computeStats } from "../lib/typing-engine";
 import { loadKeyStats, topConfusions } from "../lib/key-stats";
 import type { TextEntry, TypingState } from "../lib/types";
+import type { TextProgress } from "../lib/progress";
 import { Keyboard } from "./Keyboard";
 
 const AUTO_ADVANCE_SECS = 10;
@@ -11,14 +12,43 @@ const RING_CIRC = 2 * Math.PI * RING_R;
 interface ResultsProps {
   entry: TextEntry;
   nextEntry: TextEntry;
+  isLastInGroup?: boolean;
   state: TypingState;
+  previousBest?: TextProgress;
   onRestart: () => void;
   onNext: () => void;
   onBack: () => void;
 }
 
-export function Results({ entry, nextEntry, state, onRestart, onNext, onBack }: ResultsProps) {
+interface Delta {
+  text: string;
+  good: boolean;
+}
+
+function computeDelta(current: number, previous: number | undefined, lowerIsBetter = false): Delta | null {
+  if (previous === undefined || Number.isNaN(previous)) return null;
+  const diff = current - previous;
+  if (diff === 0) return { text: "±0", good: true };
+  const good = lowerIsBetter ? diff < 0 : diff > 0;
+  return { text: diff > 0 ? `+${diff}` : `${diff}`, good };
+}
+
+function DeltaBadge({ delta }: { delta: Delta }) {
+  return (
+    <span class={`result-delta${delta.good ? " result-delta--good" : " result-delta--bad"}`}>
+      {delta.text}
+    </span>
+  );
+}
+
+export function Results({ entry, nextEntry, isLastInGroup, state, previousBest, onRestart, onNext, onBack }: ResultsProps) {
   const stats = computeStats(state, state.completedAt ?? Date.now());
+  const wpm = Math.round(stats.wpm);
+  const accuracy = Math.round(stats.accuracy);
+  const wpmDelta = previousBest ? computeDelta(wpm, previousBest.wpm) : null;
+  const accDelta = previousBest ? computeDelta(accuracy, previousBest.accuracy) : null;
+  const errDelta = previousBest ? computeDelta(stats.errors, previousBest.errors, true) : null;
+  const timeDelta = previousBest ? computeDelta(stats.elapsedSeconds, previousBest.timeSeconds, true) : null;
   const [secs, setSecs] = useState(AUTO_ADVANCE_SECS);
   const [paused, setPaused] = useState(false);
   const [keyStats] = useState(() => loadKeyStats());
@@ -62,22 +92,31 @@ export function Results({ entry, nextEntry, state, onRestart, onNext, onBack }: 
   return (
     <div class="results">
       <h2 class="results-title">{entry.boss} — exorcised</h2>
+      {isLastInGroup && (
+        <p class="last-in-group-notice">
+          🔁 Último texto de esta caja/categoría — el siguiente repite desde el inicio
+        </p>
+      )}
       <div class="results-grid">
         <div class="result-stat">
-          <span class="result-value">{Math.round(stats.wpm)}</span>
+          <span class="result-value">{wpm}</span>
           <span class="result-label">wpm</span>
+          {wpmDelta && <DeltaBadge delta={wpmDelta} />}
         </div>
         <div class="result-stat">
-          <span class="result-value">{Math.round(stats.accuracy)}%</span>
+          <span class="result-value">{accuracy}%</span>
           <span class="result-label">accuracy</span>
+          {accDelta && <DeltaBadge delta={accDelta} />}
         </div>
         <div class="result-stat">
           <span class="result-value">{stats.errors}</span>
           <span class="result-label">errors</span>
+          {errDelta && <DeltaBadge delta={errDelta} />}
         </div>
         <div class="result-stat">
           <span class="result-value">{stats.elapsedSeconds}s</span>
           <span class="result-label">time</span>
+          {timeDelta && <DeltaBadge delta={timeDelta} />}
         </div>
       </div>
 
