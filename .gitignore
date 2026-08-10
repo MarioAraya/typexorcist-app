@@ -5,3 +5,5 @@ coverage/
 .DS_Store
 .vercel
 .env*
+typing-app-macos/src-tauri/target/
+typing-app-macos/src-tauri/gen/

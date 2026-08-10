@@ -1,52 +1,60 @@
 # CURRENT — TypeXorcist (ex Textorcist Typing)
 
-Última sesión: 2026-08-02
+Última sesión: 2026-08-09
 
 ## En progreso
 
-### Mejoras post-commit `0603014` (sin commitear)
+### App macOS universal (Tauri) — `typing-app-macos/`
 
-**Completado esta sesión:**
-- [x] **Fix vocales con tilde (á é í ó ú ñ) cross-browser** — `TypingArea.tsx`: reemplazado el detector basado en `InputEvent.inputType === "insertCompositionText"` (no confiable en Safari) por el CompositionEvent API estándar (`compositionstart`/`compositionend`). Mientras `composing === true` se ignora el evento `input`; el carácter final se toma de `e.data` en `compositionend`, normalizado con `.normalize("NFC")`. Verificado funcionando en textos **old y new**.
-- [x] `custom-texts.ts`: `normalizeEntries()` — normaliza a NFC entradas ya persistidas en localStorage que quedaron guardadas en unicode descompuesto (pegados desde Notion, etc.) — así el fix también corrige texto viejo ya guardado, no solo lo nuevo. `parseCustomTexts`/`parseMultiBoxSections` también normalizan el input crudo a NFC antes de procesar.
-- [x] `custom-texts.ts`: overrides por categoría estática (`getCategoryEntries`, `addTextsToCategory`, `deleteCategoryEntry`) — permite agregar/borrar textos sobre categorías fijas de `texts.json` sin tocar el archivo, vía localStorage (`textorcist:category-extras` / `textorcist:category-deleted`)
-- [x] `custom-texts.ts`: `parseMultiBoxSections` + `createBoxesFromPaste` — pega texto con headers `**Título**` y separadores `---`, se auto-divide en cajas de 5 items por sección
-- [x] `progress.ts`: cada métrica (wpm/accuracy/errors/timeSeconds) guarda su propio mejor valor independiente
-- [x] `loadLastEntryId`/`saveLastEntryId` en `progress.ts` — recuerda último texto completado
-- [x] `TextSelect.tsx`: sección destacada dinámica (`findSectionKeyFor`) — resalta la caja/categoría del último texto completado
-- [x] `Results.tsx`: badges de delta (+/-) por métrica comparando contra `previousBest`
-- [x] `TypingArea.tsx` + `app.tsx`: aviso "🔁 último texto del grupo" (`isLastInGroup`)
-- [x] `TypingArea.tsx`: referencia "Mejor: X wpm · Y% · Z err · Ws" visible mientras se escribe (prop `best`)
-- [x] `Keyboard` recibe `errorCounts` en vivo (antes solo al final)
-- [x] typecheck limpio + tests pasando (verificado esta sesión)
+Nuevo folder dentro del mismo repo, spec-driven (`SPEC.md`/`PLAN.md`/`FEATURES.md`
+en `typing-app-macos/`). Envuelve `../src` (Preact/TS existente, sin fork)
+en shell nativo Tauri. Fase 0 (prerrequisitos) y Fase 1 (scaffold) completas.
+
+**Contexto recopilado:**
+- Elegido Tauri (no Electron/Swift) — reusa `src/` tal cual, bundle chico, universal binary nativo
+- Sin firma/notarización por ahora — solo uso local
+- Rust targets `aarch64-apple-darwin` + `x86_64-apple-darwin` instalados
 
 **Decisiones tomadas:**
-- Mejor personal ahora es por-métrica, no un único registro ganado por wpm
-- Fix de tildes usa CompositionEvent API en vez de heurísticas sobre `inputType` — ver memoria guardada `feedback_deadkey_composition` para no repetir el bug (Safari no reporta `insertCompositionText` de forma confiable)
+- `typing-app-macos/` tiene su propio `vite.config.ts` (root local, outDir `dist` propio) — desacoplado del build web, pero **npm workspace** compartiendo un solo `node_modules` en la raíz (`package.json` raíz: `"workspaces": ["typing-app-macos"]`)
+- Entry point: `typing-app-macos/main.tsx` hace `import "../src/main.tsx"` — necesario porque `index.html` con `script src="../src/main.tsx"` directo NO resuelve (el navegador colapsa `../` contra la URL del server, no contra el filesystem)
+- `tauri.conf.json`: `identifier: com.textorcist.app`, `bundle.targets: ["app", "dmg"]` (no "all")
+
+**Bug grande resuelto esta sesión — pantalla negra en Tauri:**
+Síntoma: ventana `.app` cargaba completamente negra, sin errores visibles en consola normal, hasta que se abrió el inspector nativo (click derecho → Inspect Element en la ventana de la app) y apareció: `TypeError: undefined is not an object (evaluating 'r2.__H')` en `debug.js:115`.
+Causa raíz: **dos copias de `preact` instaladas** — una en `typing-app-macos/node_modules` (por tener su propio `package.json`/`npm install`), otra en `../node_modules` (la que usa `../src` realmente). `preact/debug` (auto-inyectado en dev por `@preact/preset-vite`) inspeccionaba el estado interno de hooks (`__H`) de una instancia de preact distinta a la que renderizaba los componentes → crash silencioso, pantalla negra sin error de red ni de sintaxis.
+Fix: convertir `typing-app-macos` en **npm workspace** del `package.json` raíz — un solo `node_modules`, una sola copia de `preact`. Se sacó `preact` de las `dependencies` propias de `typing-app-macos/package.json` (ya no hace falta, se resuelve desde la raíz).
 
 **Preguntas pendientes antes de continuar:**
-1. ¿Commitear ya estos cambios o seguir iterando? (working tree tiene varios archivos modificados sin commit)
+1. ¿La ventana `.app` ya carga bien tras el fix del workspace? (relanzada, sin errores de resolución en el log — falta confirmación visual del usuario, quedó cortado por `/wrap-session`)
+2. Windows: usuario preguntó viabilidad — confirmado viable (Tauri usa WebView2/Edge en Windows, mismo `src-tauri`), pero no se empezó nada — evaluar como fase futura, folder separado (`typing-app-windows/`?) si se decide seguir
 
-## Completado sesiones anteriores (resumen, ver `git log` para detalle)
+## Completado esta sesión
 
-- Cajas de texto reordenables, sonido de máquina de escribir, botones reiniciar/siguiente (`0603014`)
-- "Mis Afirmaciones", ENTER avanza en resultados, fix foco tras dropdowns (`b626c1a`)
-- Pantalla Configuración, textos propios, dropdowns de navegación (`d52ea99`)
+- [x] Spec-driven setup: `typing-app-macos/SPEC.md`, `PLAN.md`, `FEATURES.md`
+- [x] Rust targets universal binary instalados (`aarch64-apple-darwin` + `x86_64-apple-darwin`)
+- [x] Scaffold Tauri (`tauri init`) con `tauri.conf.json` configurado
+- [x] `vite.config.ts` + `index.html` + `main.tsx` propios apuntando a `../src`
+- [x] Diagnosticado y resuelto bug de pantalla negra (duplicación de preact → npm workspace)
+- [x] `npm run tauri dev` compila y corre sin errores de resolución de módulos
 
 ## Pendiente (próximos pasos inmediatos)
 
-- [ ] Commitear cambios actuales (fix de tildes + overrides de categoría + multi-box paste + mejoras de progreso/resultados)
-- [ ] Resolver deploy Contabo — requiere que el usuario provisione el VPS primero (bloqueador maestro, ver `../NOTION.md`)
-- [ ] Decidir si "Mis Textos"/"Mis Afirmaciones" necesitan función de borrar entradas (hoy solo agregar) — nota: categorías estáticas ya tienen `deleteCategoryEntry`
-- [ ] Cap opcional al número total de entries en `custom-texts.ts` (hoy solo cap por caracteres)
-- [ ] Temas de color — Light/Yellow/Coffee con `data-theme` (ver IDEAS.md)
+- [ ] **Confirmar visualmente** que la ventana `.app` renderiza la UI completa (no solo "sin error en log")
+- [ ] Fase 2 del PLAN: recorrer `FEATURES.md` a mano (TextSelect, TypingArea, tildes en WKWebView, sonido, Resultados, Mis Afirmaciones, teclado virtual, persistencia)
+- [ ] Fase 3: `npm run tauri build -- --target universal-apple-darwin`, verificar con `lipo -info` que el binario es universal
+- [ ] Renombrar bundle display name si sigue apareciendo como "app" en vez de "Textorcist" en Dock/Cmd+Tab (revisar `tauri.conf.json` productName vs Info.plist generado)
+- [ ] Fase 4 (tests) — explícitamente pausada hasta que el usuario valide todo a mano
+- [ ] Evaluar viabilidad Windows (Tauri + WebView2) como fase futura si el usuario quiere
 
 ## Notas
 
-- Hook bloquea commit/push directo a `main` — usar `ALLOW_MAIN_COMMIT=1 git commit ...`; push no requiere flag especial.
-- Verificación visual sin browser MCP: Playwright headless vía `cd /Users/maaya/dev/timer-app && node -e "..."`.
-- Caveman mode activo toda la sesión.
-- **Bug de tildes (resuelto 2026-08-02):** si en el futuro aparecen problemas con vocales acentuadas o ñ en algún input, revisar primero si se está usando `InputEvent.inputType` para detectar composición — Safari no lo reporta bien. Usar `compositionstart`/`compositionend` en su lugar (ver memoria `feedback_deadkey_composition`).
+- Servidor dev macOS: puerto **5174** (fijo, `strictPort: true`) — separado del web (**5173**) para poder correr ambos a la vez
+- Para levantar: `cd typing-app-macos && npm run tauri dev` (mejor en foreground/terminal propio del usuario que backgrounded — GUI apps backgrounded via `nohup` desde el harness a veces mueren solas sin dejar rastro de error)
+- Debug de ventanas Tauri en blanco: **siempre** abrir el inspector nativo (click derecho → Inspect Element) antes de asumir que "no hay error" — la consola de Safari apuntando al mismo puerto puede no mostrar nada útil si hay confusión de pestañas/ventanas
+- Cache de Vite (`node_modules/.vite`) quedó corrupto una vez tras un primer intento fallido (con error de sintaxis en `main.tsx`) — si algo se ve raro tras cambiar config, probar `rm -rf node_modules/.vite` primero
+- Hook bloquea commit/push directo a `main` — usar `ALLOW_MAIN_COMMIT=1 git commit ...`
+- Caveman mode activo toda la sesión
 
 ## Infraestructura
 
@@ -58,4 +66,5 @@
 | Drone CI | `https://drone.lab` |
 | App pública (objetivo) | `https://typexorcist.marioaraya.com` — pendiente VPS Contabo |
 
-- Dev server: `npm run dev` → http://localhost:5173/
+- Dev server web: `npm run dev` → http://localhost:5173/
+- Dev server macOS (Tauri): `cd typing-app-macos && npm run tauri dev` → ventana nativa + http://localhost:5174/
