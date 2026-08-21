@@ -1,4 +1,5 @@
 import type { TextEntry } from "./types";
+import { loadJson, saveJson } from "./local-store";
 
 const CUSTOM_KEY = "textorcist:custom-texts";
 const AFFIRMATIONS_KEY = "textorcist:afirmaciones";
@@ -26,23 +27,6 @@ const DEFAULT_AFFIRMATIONS = [
   "Mi valor no depende de cuántos proyectos tengo abiertos, sino de los que dejo cerrados",
   "Puedo notar cuando estoy huyendo hacia lo nuevo, y volver a lo de hoy",
 ];
-
-function loadJson<T>(storageKey: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(storageKey);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function saveJson<T>(storageKey: string, value: T): void {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(value));
-  } catch {
-    // storage full — keep in-memory result even if persistence fails
-  }
-}
 
 /** Strips list-paste noise: leading "1. ", wrapping *markdown bold*, trailing period. */
 function stripListFormatting(text: string): string {

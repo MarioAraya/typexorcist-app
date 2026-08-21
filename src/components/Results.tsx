@@ -55,6 +55,8 @@ export function Results({ entry, nextEntry, isLastInGroup, state, previousBest, 
   const hasKeyStats = Object.keys(keyStats.errors).length > 0;
   const onNextRef = useRef(onNext);
   onNextRef.current = onNext;
+  const onRestartRef = useRef(onRestart);
+  onRestartRef.current = onRestart;
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -65,6 +67,9 @@ export function Results({ entry, nextEntry, isLastInGroup, state, previousBest, 
       } else if (e.code === "Enter") {
         e.preventDefault();
         onNextRef.current();
+      } else if (e.code === "KeyR" || e.code === "Backspace") {
+        e.preventDefault();
+        onRestartRef.current();
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -172,7 +177,7 @@ export function Results({ entry, nextEntry, isLastInGroup, state, previousBest, 
           Pick another
         </button>
       </div>
-      <p class="results-hint">SPACE pausa/reanuda el avance automático · ENTER va a la siguiente lección</p>
+      <p class="results-hint">SPACE pausa/reanuda el avance automático · ENTER va a la siguiente lección · R o Backspace repite</p>
     </div>
   );
 }

@@ -1,8 +1,102 @@
 import { useState } from "preact/hooks";
 import { loadSettings, saveSettings } from "../lib/settings";
+import { useAuth, authAvailable, signIn, signUp, signOut } from "../lib/auth";
 
 interface SettingsProps {
   onBack: () => void;
+}
+
+function AccountSection() {
+  const user = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (!authAvailable) return null;
+
+  if (user) {
+    return (
+      <div class="settings-list">
+        <div class="settings-row">
+          <div class="settings-row-text">
+            <span class="settings-row-label">Cuenta</span>
+            <span class="settings-row-hint">
+              Conectado como {user.email}. Tu progreso, cajas y afirmaciones se guardan en la nube.
+            </span>
+          </div>
+          <button class="btn btn-ghost" type="button" onClick={() => signOut()}>
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  async function submit(e: Event) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      if (mode === "signup") {
+        await signUp(email, password);
+        setError("Cuenta creada. Si tu proyecto pide confirmación, revisá tu email antes de iniciar sesión.");
+      } else {
+        await signIn(email, password);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error de autenticación");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div class="settings-list">
+      <div class="settings-row settings-row--column">
+        <div class="settings-row-text">
+          <span class="settings-row-label">Cuenta</span>
+          <span class="settings-row-hint">
+            Iniciá sesión para guardar tu progreso, cajas de texto y afirmaciones en la nube. Sin cuenta,
+            la app sigue funcionando normal en este dispositivo.
+          </span>
+        </div>
+        <form class="auth-form" onSubmit={submit}>
+          <input
+            class="auth-input"
+            type="email"
+            placeholder="email"
+            value={email}
+            required
+            onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
+          />
+          <input
+            class="auth-input"
+            type="password"
+            placeholder="contraseña"
+            value={password}
+            required
+            minLength={6}
+            onInput={(e) => setPassword((e.target as HTMLInputElement).value)}
+          />
+          {error && <p class="auth-error">{error}</p>}
+          <div class="auth-actions">
+            <button class="btn" type="submit" disabled={busy}>
+              {mode === "signup" ? "Crear cuenta" : "Iniciar sesión"}
+            </button>
+            <button
+              class="btn btn-ghost"
+              type="button"
+              onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
+            >
+              {mode === "signup" ? "Ya tengo cuenta" : "Crear cuenta nueva"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }
 
 export function Settings({ onBack }: SettingsProps) {
@@ -29,6 +123,8 @@ export function Settings({ onBack }: SettingsProps) {
         <p class="typing-title">Configuración</p>
         <span />
       </header>
+
+      <AccountSection />
 
       <div class="settings-list">
         <div class="settings-row">

@@ -2,12 +2,15 @@ import { useEffect, useState } from "preact/hooks";
 import { TextSelect } from "./components/TextSelect";
 import { TypingArea } from "./components/TypingArea";
 import { Results } from "./components/Results";
+import { GroupSummary } from "./components/GroupSummary";
 import { Settings } from "./components/Settings";
 import type { TextEntry, TypingState } from "./lib/types";
 import { computeStats } from "./lib/typing-engine";
-import { loadProgress, saveResult } from "./lib/progress";
+import { loadProgress, saveResult, loadGroupBest, saveGroupBest } from "./lib/progress";
+import { onSyncComplete } from "./lib/sync";
 import type { ProgressMap, TextProgress } from "./lib/progress";
 import { loadBoxes, loadAffirmations } from "./lib/custom-texts";
+import { CATEGORY_LABELS } from "./lib/categories";
 import textsJson from "./data/texts.json";
 
 const entries = textsJson as TextEntry[];
@@ -40,11 +43,25 @@ type View =
   | { name: "select" }
   | { name: "settings" }
   | { name: "type"; entry: TextEntry; runId: number }
-  | { name: "results"; entry: TextEntry; state: TypingState; previousBest?: TextProgress };
+  | { name: "results"; entry: TextEntry; state: TypingState; previousBest?: TextProgress }
+  | {
+      name: "group-summary";
+      entry: TextEntry;
+      label: string;
+      pool: TextEntry[];
+      avgWpm: number;
+      avgAccuracy: number;
+      best: number;
+      isNewBest: boolean;
+    };
 
 export function App() {
   const [view, setView] = useState<View>({ name: "select" });
   const [progress, setProgress] = useState<ProgressMap>(() => loadProgress());
+
+  // Refresh once first-login push/pull to Supabase finishes (see sync.ts),
+  // so a fresh account signing in on a new device picks up its remote data.
+  useEffect(() => onSyncComplete(() => setProgress(loadProgress())), []);
 
   // Push a history entry whenever we leave the home view, so the browser/Safari
   // back button (or swipe-back gesture) returns here from typing or results.
@@ -91,9 +108,39 @@ export function App() {
           onComplete={(state) => {
             const stats = computeStats(state, Date.now());
             const previousBest = progress[view.entry.id];
-            setProgress(
-              saveResult(view.entry.id, stats.wpm, stats.accuracy, stats.errors, stats.elapsedSeconds),
+            const pool = siblingsOf(view.entry);
+            const wasGroupComplete = pool.every((e) => progress[e.id]);
+            const updatedProgress = saveResult(
+              view.entry.id,
+              stats.wpm,
+              stats.accuracy,
+              stats.errors,
+              stats.elapsedSeconds,
             );
+            setProgress(updatedProgress);
+            const isGroupComplete = pool.every((e) => updatedProgress[e.id]);
+            if (!wasGroupComplete && isGroupComplete && pool.length > 1) {
+              const avgWpm = Math.round(
+                pool.reduce((sum, e) => sum + updatedProgress[e.id].wpm, 0) / pool.length,
+              );
+              const avgAccuracy = Math.round(
+                pool.reduce((sum, e) => sum + updatedProgress[e.id].accuracy, 0) / pool.length,
+              );
+              const category = view.entry.category ?? "verse";
+              const previousBestGroup = loadGroupBest()[category] ?? 0;
+              const groupBestMap = saveGroupBest(category, avgWpm);
+              setView({
+                name: "group-summary",
+                entry: view.entry,
+                label: CATEGORY_LABELS[category] ?? category,
+                pool,
+                avgWpm,
+                avgAccuracy,
+                best: groupBestMap[category],
+                isNewBest: avgWpm > previousBestGroup,
+              });
+              return;
+            }
             setView({ name: "results", entry: view.entry, state, previousBest });
           }}
         />
@@ -111,6 +158,22 @@ export function App() {
           }
           onNext={() =>
             setView({ name: "type", entry: nextEntry(view.entry), runId: 0 })
+          }
+          onBack={() => setView({ name: "select" })}
+        />
+      )}
+
+      {view.name === "group-summary" && (
+        <GroupSummary
+          label={view.label}
+          entries={view.pool}
+          progress={progress}
+          avgWpm={view.avgWpm}
+          avgAccuracy={view.avgAccuracy}
+          best={view.best}
+          isNewBest={view.isNewBest}
+          onContinue={() =>
+            setView({ name: "type", entry: view.pool[0], runId: Date.now() })
           }
           onBack={() => setView({ name: "select" })}
         />

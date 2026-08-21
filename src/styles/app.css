@@ -301,6 +301,14 @@ body {
   white-space: nowrap;
 }
 
+.section-label-best {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--fg-dim);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .section-label-row:hover .section-label-title,
 .section-label-row:hover .collapse-chevron,
 .section-label-row--complete .section-label-title,
@@ -898,12 +906,54 @@ body {
   transform: translateX(20px);
 }
 
+.settings-row--column {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.auth-input {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--bg-raised);
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 0.9rem;
+}
+
+.auth-error {
+  font-size: 0.8rem;
+  color: var(--fg-muted);
+}
+
+.auth-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .header-actions {
   position: absolute;
   top: 20px;
   right: 20px;
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+.account-badge {
+  font-size: 0.75rem;
+  color: var(--fg-muted);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .settings-btn,
@@ -999,6 +1049,50 @@ body {
 .results-actions {
   display: flex;
   gap: 12px;
+}
+
+.group-summary-grid {
+  grid-template-columns: repeat(3, minmax(80px, 1fr));
+}
+
+.group-summary-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.group-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--bg-raised);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
+.group-summary-name {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-summary-stats {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+  color: var(--fg-dim);
+  font-family: var(--mono);
+  font-size: 0.78rem;
 }
 
 .results-hint {

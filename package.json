@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "workspaces": ["typing-app-macos"],
+  "workspaces": [
+    "typing-app-macos"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
@@ -14,6 +16,7 @@
     "fetch-texts": "tsx scripts/fetch-texts.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.112.3",
     "preact": "^10.22.0"
   },
   "devDependencies": {

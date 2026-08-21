@@ -7,3 +7,4 @@ coverage/
 .env*
 typing-app-macos/src-tauri/target/
 typing-app-macos/src-tauri/gen/
+docs/frases.txt

@@ -1,3 +1,5 @@
+import { loadJson, saveJson } from "./local-store";
+
 export interface TextProgress {
   wpm: number;
   accuracy: number;
@@ -11,11 +13,7 @@ export type ProgressMap = Record<string, TextProgress>;
 const KEY = "textorcist:progress";
 
 export function loadProgress(): ProgressMap {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "{}") as ProgressMap;
-  } catch {
-    return {};
-  }
+  return loadJson<ProgressMap>(KEY, {});
 }
 
 function best(existing: number | undefined, value: number, better: "higher" | "lower"): number {
@@ -43,12 +41,25 @@ export function saveResult(
     timeSeconds: best(existing?.timeSeconds, timeSeconds, "lower"),
     completedAt: Date.now(),
   };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(map));
-  } catch {
-    // storage full — ignore
-  }
+  saveJson(KEY, map);
   saveLastEntryId(id);
+  return { ...map };
+}
+
+export type GroupBestMap = Record<string, number>;
+
+const GROUP_BEST_KEY = "textorcist:group-best";
+
+/** Best average wpm ever achieved across a full completed card (keyed by category). */
+export function loadGroupBest(): GroupBestMap {
+  return loadJson<GroupBestMap>(GROUP_BEST_KEY, {});
+}
+
+/** Records this card's average wpm as the new best if it beats the stored one. Returns updated map. */
+export function saveGroupBest(category: string, avgWpm: number): GroupBestMap {
+  const map = loadGroupBest();
+  map[category] = Math.max(map[category] ?? 0, Math.round(avgWpm));
+  saveJson(GROUP_BEST_KEY, map);
   return { ...map };
 }
 
@@ -56,17 +67,9 @@ const LAST_ENTRY_KEY = "textorcist:last-entry";
 
 /** Id of the last text the user completed — used to highlight its section on the picker. */
 export function loadLastEntryId(): string | null {
-  try {
-    return localStorage.getItem(LAST_ENTRY_KEY);
-  } catch {
-    return null;
-  }
+  return loadJson<string | null>(LAST_ENTRY_KEY, null);
 }
 
 function saveLastEntryId(id: string): void {
-  try {
-    localStorage.setItem(LAST_ENTRY_KEY, id);
-  } catch {
-    // ignore
-  }
+  saveJson(LAST_ENTRY_KEY, id);
 }

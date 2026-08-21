@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import type { TextEntry } from "../lib/types";
 import type { ProgressMap } from "../lib/progress";
-import { loadLastEntryId } from "../lib/progress";
+import { loadLastEntryId, loadGroupBest } from "../lib/progress";
 import texts from "../data/texts.json";
 import {
   addAffirmations,
@@ -21,6 +21,7 @@ import {
 } from "../lib/custom-texts";
 import type { TextBox } from "../lib/custom-texts";
 import { CATEGORY_LABELS as BASE_LABELS } from "../lib/categories";
+import { useAuth } from "../lib/auth";
 
 interface TextSelectProps {
   progress: ProgressMap;
@@ -179,6 +180,8 @@ function DraggableSection({
 }
 
 export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectProps) {
+  const authUser = useAuth();
+  const [groupBest] = useState(() => loadGroupBest());
   const [affirmations, setAffirmations] = useState<TextEntry[]>(() => loadAffirmations());
   const [boxes, setBoxes] = useState<TextBox[]>(() => loadBoxes());
   const [modalTarget, setModalTarget] = useState<ModalState>(null);
@@ -254,6 +257,11 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
     if (!isSectionComplete(entries)) return null;
     const total = entries.reduce((sum, e) => sum + progress[e.id].wpm, 0);
     return Math.round(total / entries.length);
+  }
+
+  function bestWpm(entries: TextEntry[]): number | null {
+    if (entries.length === 0) return null;
+    return groupBest[entries[0].category ?? "verse"] ?? null;
   }
 
   function sectionHeaderClass(key: string, entries: TextEntry[]): string {
@@ -399,6 +407,9 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
             {avgWpm(verseGroup.entries) !== null && (
               <span class="section-label-wpm">{avgWpm(verseGroup.entries)} wpm</span>
             )}
+            {bestWpm(verseGroup.entries) !== null && (
+              <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(verseGroup.entries)}</span>
+            )}
           </h2>
           {expanded.has(key) && (
             <BossList
@@ -425,6 +436,9 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
             </span>
             {avgWpm(affirmations) !== null && (
               <span class="section-label-wpm">{avgWpm(affirmations)} wpm</span>
+            )}
+            {bestWpm(affirmations) !== null && (
+              <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(affirmations)}</span>
             )}
           </h2>
           {expanded.has(key) && (
@@ -462,6 +476,9 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
             {avgWpm(group.entries) !== null && (
               <span class="section-label-wpm">{avgWpm(group.entries)} wpm</span>
             )}
+            {bestWpm(group.entries) !== null && (
+              <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(group.entries)}</span>
+            )}
           </h2>
           {expanded.has(key) && (
             <BossList
@@ -490,6 +507,9 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
             <span class="section-label-actions">
               {avgWpm(box.entries) !== null && (
                 <span class="section-label-wpm">{avgWpm(box.entries)} wpm</span>
+              )}
+              {bestWpm(box.entries) !== null && (
+                <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(box.entries)}</span>
               )}
               <button
                 class="btn-delete-box"
@@ -521,6 +541,11 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
   return (
     <div class="text-select">
       <div class="header-actions">
+        {authUser && (
+          <span class="account-badge" title={authUser.email ?? undefined}>
+            {authUser.email}
+          </span>
+        )}
         <button
           class="btn btn-ghost collapse-all-btn"
           type="button"
