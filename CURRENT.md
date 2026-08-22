@@ -1,6 +1,14 @@
 # CURRENT — TypeXorcist (ex Textorcist Typing)
 
-Última sesión: 2026-08-16
+Última sesión: 2026-08-21
+
+## Completado sesión 2026-08-21
+
+- [x] Pantalla resumen de Card (`GroupSummary.tsx`) — al completar todas las frases de una Card se muestra en vez de `Results`: wpm/accuracy promedio, lista de frases con su wpm/acc, badge "nuevo puntaje máximo" si corresponde
+- [x] Trigger en `app.tsx`: detecta la transición "no todas completas → todas completas" (por `category`, no se dispara de nuevo en reintentos si ya estaba completo)
+- [x] Puntaje máximo por Card persistido (`textorcist:group-best` en localStorage, `loadGroupBest`/`saveGroupBest` en `progress.ts`) — visible en el header de cada Card en `TextSelect` (🏆 junto al wpm promedio)
+- [x] Confirmado funcionando por el usuario ("funciona OK")
+- [x] Fix: atajos R / Backspace en pantalla de Resultados (`Results.tsx`) no repetían el ejercicio — nunca estaban implementados (solo SPACE/ENTER). Agregado handler `KeyR`/`Backspace` → `onRestart`, hint actualizado. Confirmado funcionando por el usuario
 
 ## En progreso
 
