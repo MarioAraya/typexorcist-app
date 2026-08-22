@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "fetch-texts": "tsx scripts/fetch-texts.ts"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "preact": "^10.22.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.1",
     "@preact/preset-vite": "^2.9.0",
     "@testing-library/preact": "^3.2.4",
     "@vitest/coverage-v8": "^2.1.9",

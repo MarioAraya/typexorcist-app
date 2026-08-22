@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { TextSelect } from "./components/TextSelect";
 import { TypingArea } from "./components/TypingArea";
 import { Results } from "./components/Results";
@@ -8,6 +8,7 @@ import type { TextEntry, TypingState } from "./lib/types";
 import { computeStats } from "./lib/typing-engine";
 import { loadProgress, saveResult, loadGroupBest, saveGroupBest } from "./lib/progress";
 import { onSyncComplete } from "./lib/sync";
+import { useAuth } from "./lib/auth";
 import type { ProgressMap, TextProgress } from "./lib/progress";
 import { loadBoxes, loadAffirmations } from "./lib/custom-texts";
 import { CATEGORY_LABELS } from "./lib/categories";
@@ -62,6 +63,17 @@ export function App() {
   // Refresh once first-login push/pull to Supabase finishes (see sync.ts),
   // so a fresh account signing in on a new device picks up its remote data.
   useEffect(() => onSyncComplete(() => setProgress(loadProgress())), []);
+
+  // Return to the home screen right after a successful sign-in from Settings.
+  const authUser = useAuth();
+  const wasSignedIn = useRef(false);
+  useEffect(() => {
+    const justSignedIn = !wasSignedIn.current && authUser !== null;
+    wasSignedIn.current = authUser !== null;
+    if (justSignedIn) {
+      setView((v) => (v.name === "settings" ? { name: "select" } : v));
+    }
+  }, [authUser?.id]);
 
   // Push a history entry whenever we leave the home view, so the browser/Safari
   // back button (or swipe-back gesture) returns here from typing or results.

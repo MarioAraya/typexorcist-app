@@ -22,3 +22,8 @@ create policy "update own state" on user_state
 
 create policy "delete own state" on user_state
   for delete using (auth.uid() = user_id);
+
+-- RLS policies only filter rows; the "authenticated" role still needs base
+-- table privileges (we unchecked "Automatically expose new tables" on
+-- project creation, so this has to be granted explicitly).
+grant select, insert, update, delete on public.user_state to authenticated;

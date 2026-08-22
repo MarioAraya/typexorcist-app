@@ -8,3 +8,7 @@ coverage/
 typing-app-macos/src-tauri/target/
 typing-app-macos/src-tauri/gen/
 docs/frases.txt
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
