@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { supabase } from "./supabase";
-import { syncOnLogin, clearSyncUser } from "./sync";
+import { syncOnLogin, clearSyncUser, forcePushLocalToRemote } from "./sync";
 
 export interface AuthUser {
   id: string;
@@ -62,4 +62,10 @@ export async function signIn(email: string, password: string): Promise<void> {
 export async function signOut(): Promise<void> {
   if (!supabase) return;
   await supabase.auth.signOut();
+}
+
+/** Overwrites the cloud with this device's localStorage — use to resolve a two-device conflict. */
+export async function pushThisDevice(): Promise<void> {
+  if (!currentUser) return;
+  await forcePushLocalToRemote(currentUser.id);
 }

@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { loadSettings, saveSettings } from "../lib/settings";
-import { useAuth, authAvailable, signIn, signUp, signOut } from "../lib/auth";
+import { useAuth, authAvailable, signIn, signUp, signOut, pushThisDevice } from "../lib/auth";
 
 interface SettingsProps {
   onBack: () => void;
@@ -13,22 +13,39 @@ function AccountSection() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pushed, setPushed] = useState(false);
 
   if (!authAvailable) return null;
+
+  async function handlePush() {
+    if (!confirm("Esto sobrescribe la nube con los datos de ESTE dispositivo. ¿Continuar?")) return;
+    setBusy(true);
+    await pushThisDevice();
+    setBusy(false);
+    setPushed(true);
+  }
 
   if (user) {
     return (
       <div class="settings-list">
-        <div class="settings-row">
+        <div class="settings-row settings-row--column">
           <div class="settings-row-text">
             <span class="settings-row-label">Cuenta</span>
             <span class="settings-row-hint">
               Conectado como {user.email}. Tu progreso, cajas y afirmaciones se guardan en la nube.
             </span>
           </div>
-          <button class="btn btn-ghost" type="button" onClick={() => signOut()}>
-            Cerrar sesión
-          </button>
+          <div class="auth-actions">
+            <button class="btn btn-ghost" type="button" onClick={handlePush} disabled={busy}>
+              {pushed ? "Subido ✓" : "Subir este dispositivo a la nube"}
+            </button>
+            <button class="btn btn-ghost" type="button" onClick={() => signOut()}>
+              Cerrar sesión
+            </button>
+          </div>
+          <span class="settings-row-hint">
+            Usalo si este dispositivo tiene datos que no ves en otro (pisa lo que haya en la nube por lo de acá).
+          </span>
         </div>
       </div>
     );

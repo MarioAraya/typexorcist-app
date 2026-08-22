@@ -65,6 +65,11 @@ export function clearSyncUser(): void {
   currentUserId = null;
 }
 
+/** Manual escape hatch: overwrites the cloud with this device's localStorage, no merge. */
+export async function forcePushLocalToRemote(userId: string): Promise<void> {
+  await pushLocalToRemote(userId);
+}
+
 setChangeListener((key, value) => {
   if (currentUserId) upsertKey(currentUserId, key, value).catch(() => {});
 });
