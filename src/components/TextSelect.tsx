@@ -1,23 +1,36 @@
-import { useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { Fragment } from "preact";
 import type { ComponentChildren } from "preact";
 import type { TextEntry } from "../lib/types";
 import type { ProgressMap } from "../lib/progress";
 import { loadLastEntryId, loadGroupBest } from "../lib/progress";
+import { onSyncComplete } from "../lib/sync";
 import texts from "../data/texts.json";
 import {
   addAffirmations,
   addTextsToBox,
   addTextsToCategory,
+  boxToRaw,
   createBox,
   createBoxesFromPaste,
   deleteAffirmation,
   deleteBox,
   deleteBoxEntry,
   deleteCategoryEntry,
+  editAffirmation,
+  editBoxEntry,
+  editCategoryEntry,
   getCategoryEntries,
   loadAffirmations,
   loadBoxes,
   MAX_CHARS,
+  replaceBox,
+  reorderAffirmation,
+  reorderAffirmationTo,
+  reorderBoxEntry,
+  reorderBoxEntryTo,
+  reorderCategoryEntry,
+  reorderCategoryEntryTo,
 } from "../lib/custom-texts";
 import type { TextBox } from "../lib/custom-texts";
 import { CATEGORY_LABELS as BASE_LABELS } from "../lib/categories";
@@ -83,54 +96,333 @@ type ModalState =
   | { kind: "box"; boxId: string; boxTitle: string }
   | { kind: "category"; category: string; categoryLabel: string }
   | { kind: "new-box" }
+  | { kind: "edit-entry"; entryId: string; text: string; source: EditSource }
+  | { kind: "edit-box"; boxId: string }
   | null;
 
+type EditSource =
+  | { type: "afirmaciones" }
+  | { type: "box"; boxId: string }
+  | { type: "category"; category: string };
+
+/**
+ * Sentinel target id for "drop at the end of the list". `moveEntryTo` appends
+ * when the target isn't found, which is exactly the behaviour wanted here.
+ */
+const END_TARGET = "__boss-list-end__";
+
+/** Geometry snapshot of one row, taken once at drag start. */
+interface RowRect {
+  id: string;
+  top: number;
+  mid: number;
+}
+
+function BossRow({
+  entry,
+  done,
+  onSelect,
+  onEditEntry,
+  onDeleteEntry,
+  onMoveEntry,
+  draggable,
+  isActive,
+  isDragging,
+  onActivate,
+  onHandlePointerDown,
+  registerRow,
+}: {
+  entry: TextEntry;
+  done: ProgressMap[string] | undefined;
+  onSelect: (entry: TextEntry) => void;
+  onEditEntry?: (entry: TextEntry) => void;
+  onDeleteEntry?: (entryId: string) => void;
+  onMoveEntry?: (entryId: string, direction: "up" | "down") => void;
+  draggable: boolean;
+  isActive: boolean;
+  isDragging: boolean;
+  onActivate: (entryId: string | null) => void;
+  onHandlePointerDown: (e: PointerEvent, entryId: string) => void;
+  registerRow: (entryId: string, el: HTMLLIElement | null) => void;
+}) {
+  const reorderable = !!onMoveEntry;
+
+  function handleRowKeyDown(e: KeyboardEvent) {
+    if (!onMoveEntry) return;
+    if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      onMoveEntry(entry.id, "up");
+    } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      e.preventDefault();
+      onMoveEntry(entry.id, "down");
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      onActivate(null);
+    }
+  }
+
+  return (
+    <li
+      ref={(el) => registerRow(entry.id, el)}
+      class={`boss-row${isDragging ? " boss-row--dragging" : ""}${isActive ? " boss-row--active" : ""}`}
+      tabIndex={reorderable ? 0 : undefined}
+      onFocus={reorderable ? () => onActivate(entry.id) : undefined}
+      onKeyDown={reorderable ? handleRowKeyDown : undefined}
+    >
+      {draggable && (
+        <span
+          class="boss-drag-handle"
+          role="button"
+          aria-label="Arrastrar para reordenar"
+          title="Arrastrar para reordenar"
+          onPointerDown={(e) => onHandlePointerDown(e as PointerEvent, entry.id)}
+        >
+          ⠿
+        </span>
+      )}
+      <button class={`boss-item${done ? " boss-item--done" : ""}`} type="button" onClick={() => onSelect(entry)}>
+        <span class="boss-name">{entry.boss}</span>
+        {done && (
+          <span class="boss-progress">
+            <span class="boss-wpm">{done.wpm} wpm</span>
+            <span class="boss-acc">{done.accuracy}%</span>
+          </span>
+        )}
+      </button>
+      {onEditEntry && (
+        <button
+          class="boss-edit"
+          type="button"
+          onClick={() => onEditEntry(entry)}
+          aria-label="Editar texto"
+          title="Editar texto"
+        >
+          ✎
+        </button>
+      )}
+      {onDeleteEntry && (
+        <button
+          class="boss-delete"
+          type="button"
+          onClick={() => onDeleteEntry(entry.id)}
+          aria-label="Eliminar texto"
+          title="Eliminar texto"
+        >
+          ×
+        </button>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Phrase list with two reorder affordances, both dependency-free:
+ *
+ * - Pointer drag from the ⠿ handle. `pointerdown` captures the pointer on the
+ *   handle itself (`setPointerCapture`), so move/up events keep arriving at
+ *   that element even once the rows underneath are re-ordered or re-rendered.
+ *   Row geometry is snapshotted once at drag start into `dragRef.current.rects`
+ *   and never re-measured mid-drag, so the drop target is computed against
+ *   stable coordinates instead of a list that shifts as it animates.
+ * - Click/focus a row to activate it (accent border), then ↑/↓ (or ←/→) to
+ *   move it. Focus is re-asserted from a single `useLayoutEffect` here — the
+ *   one place that knows both the active id and the current entry order — so
+ *   it runs exactly once per commit instead of once per row, which is what
+ *   previously left several rows looking simultaneously "active".
+ *
+ * Both paths call back into the `reorder*` helpers in custom-texts.ts, which
+ * re-read localStorage on every call; nothing here caches `entries`, so rapid
+ * successive arrow presses can't act on a stale array.
+ */
 function BossList({
   entries,
   progress,
   onSelect,
+  onEditEntry,
   onDeleteEntry,
+  onMoveEntry,
+  onMoveTo,
   onAdd,
 }: {
   entries: TextEntry[];
   progress: ProgressMap;
   onSelect: (entry: TextEntry) => void;
+  onEditEntry?: (entry: TextEntry) => void;
   onDeleteEntry?: (entryId: string) => void;
+  onMoveEntry?: (entryId: string, direction: "up" | "down") => void;
+  onMoveTo?: (entryId: string, targetId: string) => void;
   onAdd?: () => void;
 }) {
+  const draggable = !!onMoveTo;
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropBeforeId, setDropBeforeId] = useState<string | null>(null);
+
+  const rowEls = useRef(new Map<string, HTMLLIElement>());
+  const dragRef = useRef<{
+    entryId: string;
+    pointerId: number;
+    handle: HTMLElement;
+    rects: RowRect[];
+    moved: boolean;
+    listeners: [string, (ev: Event) => void][];
+    listenerTarget?: EventTarget;
+  } | null>(null);
+  // Latest prop, so the pointer handlers (bound once per gesture) never call a
+  // stale `onMoveTo` captured when the drag started.
+  const latest = useRef({ onMoveTo });
+  latest.current = { onMoveTo };
+
+  function registerRow(entryId: string, el: HTMLLIElement | null) {
+    if (el) rowEls.current.set(entryId, el);
+    else rowEls.current.delete(entryId);
+  }
+
+  const sorted = draggable ? [...entries].sort((a, b) => a.order - b.order) : entries;
+
+  // Reordering moves the active row's DOM node out from under the browser's
+  // focus, so re-assert it once per commit. The key must come from `sorted`,
+  // not `entries`: the reorder helpers only swap `order` fields and preserve
+  // the array's own ordering, so an `entries`-derived key never changes and
+  // the effect would run once and then go quiet — which is what made every
+  // arrow press after the first silently do nothing.
+  const orderKey = sorted.map((e) => e.id).join("|");
+  useLayoutEffect(() => {
+    if (!activeId) return;
+    const el = rowEls.current.get(activeId);
+    if (el && document.activeElement !== el) el.focus({ preventScroll: true });
+  }, [activeId, orderKey]);
+
+  /** Which row the dragged entry should land before, or null to land last. */
+  function targetAt(clientY: number, drag: { entryId: string; rects: RowRect[] }): string | null | undefined {
+    const others = drag.rects.filter((r) => r.id !== drag.entryId);
+    if (others.length === 0) return undefined;
+    if (clientY < others[0].top) return others[0].id;
+    for (const rect of others) {
+      if (clientY < rect.mid) return rect.id;
+    }
+    return null;
+  }
+
+  /** Detaches this gesture's listeners and clears the drag visuals. */
+  function endDrag() {
+    const drag = dragRef.current;
+    if (!drag) return;
+    try {
+      drag.handle.releasePointerCapture(drag.pointerId);
+    } catch {
+      // Already released (e.g. the handle was unmounted mid-gesture).
+    }
+    // The exact listener identities added at drag start — this component
+    // re-renders during the drag, so closures created now would not match.
+    const target = drag.listenerTarget ?? drag.handle;
+    for (const [type, fn] of drag.listeners) target.removeEventListener(type, fn);
+    dragRef.current = null;
+    setDraggingId(null);
+    setDropBeforeId(null);
+  }
+
+  function handleHandlePointerDown(e: PointerEvent, entryId: string) {
+    if (!onMoveTo || (e.pointerType === "mouse" && e.button !== 0) || dragRef.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const handle = e.currentTarget as HTMLElement;
+    const rects: RowRect[] = [...entries]
+      .sort((a, b) => a.order - b.order)
+      .map((entry) => {
+        const el = rowEls.current.get(entry.id);
+        if (!el) return null;
+        const box = el.getBoundingClientRect();
+        return { id: entry.id, top: box.top, mid: box.top + box.height / 2 };
+      })
+      .filter((r): r is RowRect => r !== null);
+
+    const drag = {
+      entryId,
+      pointerId: e.pointerId,
+      handle,
+      rects,
+      moved: false,
+      listeners: [] as [string, (ev: Event) => void][],
+      listenerTarget: undefined as EventTarget | undefined,
+    };
+
+    const onMove = (ev: Event) => {
+      const pe = ev as PointerEvent;
+      if (dragRef.current !== drag || pe.pointerId !== drag.pointerId) return;
+      pe.preventDefault();
+      drag.moved = true;
+      const target = targetAt(pe.clientY, drag);
+      if (target !== undefined) setDropBeforeId(target);
+    };
+    const onUp = (ev: Event) => {
+      const pe = ev as PointerEvent;
+      if (dragRef.current !== drag || pe.pointerId !== drag.pointerId) return;
+      const target = drag.moved ? targetAt(pe.clientY, drag) : undefined;
+      const move = latest.current.onMoveTo;
+      endDrag();
+      if (target === undefined || !move || target === drag.entryId) return;
+      // `moveEntryTo` inserts *before* the target and appends when the target
+      // id isn't in the list, so END_TARGET means "dropped past the last row".
+      move(drag.entryId, target ?? END_TARGET);
+    };
+    const onCancel = (ev: Event) => {
+      if (dragRef.current !== drag || (ev as PointerEvent).pointerId !== drag.pointerId) return;
+      endDrag();
+    };
+
+    drag.listeners = [
+      ["pointermove", onMove],
+      ["pointerup", onUp],
+      ["pointercancel", onCancel],
+      ["lostpointercapture", onCancel],
+    ];
+    dragRef.current = drag;
+    let captured = false;
+    try {
+      handle.setPointerCapture(e.pointerId);
+      captured = true;
+    } catch {
+      // Capture failed (seen on some WebKit builds) — fall back to window-level
+      // listeners below so the gesture still tracks the pointer off the handle.
+    }
+    // Always bind on window too: pointer capture sends events to `handle`
+    // even when the cursor leaves it, but a handful of browser/input
+    // combinations don't honor capture reliably, and window listeners are a
+    // harmless no-op duplicate in the common case (both fire, but onMove/onUp
+    // early-return once `dragRef.current` is cleared by whichever runs first).
+    const target: EventTarget = captured ? handle : window;
+    for (const [type, fn] of drag.listeners) target.addEventListener(type, fn);
+    drag.listenerTarget = target;
+    setDraggingId(entryId);
+    setActiveId(entryId);
+  }
+
+  useEffect(() => endDrag, []);
+
   return (
-    <ul class="boss-list">
-      {entries.map((entry) => {
-        const done = progress[entry.id];
-        return (
-          <li key={entry.id} class="boss-row">
-            <button
-              class={`boss-item${done ? " boss-item--done" : ""}`}
-              type="button"
-              onClick={() => onSelect(entry)}
-            >
-              <span class="boss-name">{entry.boss}</span>
-              {done && (
-                <span class="boss-progress">
-                  <span class="boss-wpm">{done.wpm} wpm</span>
-                  <span class="boss-acc">{done.accuracy}%</span>
-                </span>
-              )}
-            </button>
-            {onDeleteEntry && (
-              <button
-                class="boss-delete"
-                type="button"
-                onClick={() => onDeleteEntry(entry.id)}
-                aria-label="Eliminar texto"
-                title="Eliminar texto"
-              >
-                ×
-              </button>
-            )}
-          </li>
-        );
-      })}
+    <ul class={`boss-list${draggingId ? " boss-list--dragging" : ""}`}>
+      {sorted.map((entry) => (
+        <Fragment key={entry.id}>
+          {dropBeforeId === entry.id && entry.id !== draggingId && <li class="boss-drop-line" aria-hidden="true" />}
+          <BossRow
+            entry={entry}
+            done={progress[entry.id]}
+            onSelect={onSelect}
+            onEditEntry={onEditEntry}
+            onDeleteEntry={onDeleteEntry}
+            onMoveEntry={onMoveEntry}
+            draggable={draggable}
+            isActive={activeId === entry.id}
+            isDragging={draggingId === entry.id}
+            onActivate={setActiveId}
+            onHandlePointerDown={handleHandlePointerDown}
+            registerRow={registerRow}
+          />
+        </Fragment>
+      ))}
+      {draggingId && dropBeforeId === null && <li class="boss-drop-line" aria-hidden="true" />}
       {onAdd && (
         <li class="boss-row">
           <button class="boss-add-row" type="button" onClick={onAdd}>
@@ -142,6 +434,11 @@ function BossList({
   );
 }
 
+/**
+ * Only the header (h2) is draggable — not the whole section — so dragging a
+ * phrase row inside the expanded list (handled separately by BossList's own
+ * pointer-based drag) never gets mistaken for dragging the entire card.
+ */
 function DraggableSection({
   sectionKey,
   draggedKey,
@@ -161,27 +458,35 @@ function DraggableSection({
   onDrop: (e: DragEvent, key: string) => void;
   onDragEnd: () => void;
   className?: string;
-  children: ComponentChildren;
+  children: (headerDragProps: {
+    draggable: true;
+    onDragStart: (e: DragEvent) => void;
+    onDragOver: (e: DragEvent) => void;
+    onDrop: (e: DragEvent) => void;
+    onDragEnd: () => void;
+  }) => ComponentChildren;
 }) {
   const isDragging = draggedKey === sectionKey;
   const isOver = dragOverKey === sectionKey && draggedKey !== sectionKey;
+  const headerDragProps = {
+    draggable: true as const,
+    onDragStart: (e: DragEvent) => onDragStart(e, sectionKey),
+    onDragOver: (e: DragEvent) => onDragOver(e, sectionKey),
+    onDrop: (e: DragEvent) => onDrop(e, sectionKey),
+    onDragEnd,
+  };
   return (
     <section
       class={`text-section${className ? ` ${className}` : ""}${isDragging ? " text-section--dragging" : ""}${isOver ? " text-section--drag-over" : ""}`}
-      draggable
-      onDragStart={(e) => onDragStart(e, sectionKey)}
-      onDragOver={(e) => onDragOver(e, sectionKey)}
-      onDrop={(e) => onDrop(e, sectionKey)}
-      onDragEnd={onDragEnd}
     >
-      {children}
+      {children(headerDragProps)}
     </section>
   );
 }
 
 export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectProps) {
   const authUser = useAuth();
-  const [groupBest] = useState(() => loadGroupBest());
+  const [groupBest, setGroupBest] = useState(() => loadGroupBest());
   const [affirmations, setAffirmations] = useState<TextEntry[]>(() => loadAffirmations());
   const [boxes, setBoxes] = useState<TextBox[]>(() => loadBoxes());
   const [modalTarget, setModalTarget] = useState<ModalState>(null);
@@ -193,6 +498,19 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   // Bump forces a re-read of localStorage-backed category overrides after add/delete.
   const [, setCategoryBump] = useState(0);
+
+  // After a cloud sync pulls remote data into localStorage (e.g. right after
+  // login), re-read everything this component cached at mount time.
+  useEffect(
+    () =>
+      onSyncComplete(() => {
+        setAffirmations(loadAffirmations());
+        setBoxes(loadBoxes());
+        setGroupBest(loadGroupBest());
+        setCategoryBump((n) => n + 1);
+      }),
+    [],
+  );
 
   const categories = [...new Set(staticEntries.map((e) => e.category ?? "verse"))];
   const grouped = categories.map((cat) => ({
@@ -284,6 +602,17 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
     saveOrder(next);
   }
 
+  function openEditModal(entry: TextEntry, source: EditSource) {
+    setModalTarget({ kind: "edit-entry", entryId: entry.id, text: entry.text, source });
+    setDraft(entry.text);
+  }
+
+  function openEditBoxModal(box: TextBox) {
+    setModalTarget({ kind: "edit-box", boxId: box.id });
+    setTitleDraft(box.title);
+    setDraft(boxToRaw(box));
+  }
+
   function closeModal() {
     setModalTarget(null);
     setDraft("");
@@ -292,7 +621,21 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
 
   function handleSave() {
     if (!modalTarget) return;
-    if (modalTarget.kind === "afirmaciones") {
+    if (modalTarget.kind === "edit-box") {
+      if (!draft.trim() || !titleDraft.trim()) return;
+      setBoxes(replaceBox(modalTarget.boxId, titleDraft.trim(), draft));
+    } else if (modalTarget.kind === "edit-entry") {
+      if (!draft.trim()) return;
+      const { source } = modalTarget;
+      if (source.type === "afirmaciones") {
+        setAffirmations(editAffirmation(modalTarget.entryId, draft));
+      } else if (source.type === "box") {
+        setBoxes(editBoxEntry(source.boxId, modalTarget.entryId, draft));
+      } else {
+        editCategoryEntry(source.category, modalTarget.entryId, draft);
+        setCategoryBump((n) => n + 1);
+      }
+    } else if (modalTarget.kind === "afirmaciones") {
       if (!draft.trim()) return;
       setAffirmations(addAffirmations(draft));
     } else if (modalTarget.kind === "box") {
@@ -360,7 +703,17 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
   }
 
   const modalCopy =
-    modalTarget?.kind === "afirmaciones"
+    modalTarget?.kind === "edit-box"
+      ? {
+          title: "Editar caja de textos",
+          hint: `Modifica el título y los textos de la caja. Separa cada texto con una línea en blanco (Enter doble). Máximo ${MAX_CHARS} caracteres por texto.`,
+        }
+      : modalTarget?.kind === "edit-entry"
+        ? {
+            title: "Editar texto",
+            hint: `Modifica el texto. Máximo ${MAX_CHARS} caracteres.`,
+          }
+        : modalTarget?.kind === "afirmaciones"
       ? {
           title: "Agregar afirmaciones",
           hint: `Pega una o varias afirmaciones (por ejemplo desde Notion). Separa cada una con una línea en blanco (Enter doble). Máximo ${MAX_CHARS} caracteres cada una.`,
@@ -397,30 +750,47 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
     if (key === "cat:verse" && verseGroup) {
       return (
         <DraggableSection key={key} {...dragProps}>
-          <h2 class={sectionHeaderClass(key, verseGroup.entries)} onClick={(e) => handleHeaderClick(e, key)}>
-            <span class="section-label-title">
-              <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
-              <a href={CATEGORY_LINKS.verse} target="_blank" rel="noopener noreferrer">
-                {verseGroup.label}
-              </a>
-            </span>
-            {avgWpm(verseGroup.entries) !== null && (
-              <span class="section-label-wpm">{avgWpm(verseGroup.entries)} wpm</span>
-            )}
-            {bestWpm(verseGroup.entries) !== null && (
-              <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(verseGroup.entries)}</span>
-            )}
-          </h2>
-          {expanded.has(key) && (
-            <BossList
-              entries={verseGroup.entries}
-              progress={progress}
-              onSelect={onSelect}
-              onDeleteEntry={(id) => handleDeleteCategoryEntry("verse", id)}
-              onAdd={() =>
-                setModalTarget({ kind: "category", category: "verse", categoryLabel: verseGroup.label })
-              }
-            />
+          {(headerDragProps) => (
+            <>
+              <h2
+                class={sectionHeaderClass(key, verseGroup.entries)}
+                onClick={(e) => handleHeaderClick(e, key)}
+                {...headerDragProps}
+              >
+                <span class="section-label-title">
+                  <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
+                  <a href={CATEGORY_LINKS.verse} target="_blank" rel="noopener noreferrer">
+                    {verseGroup.label}
+                  </a>
+                </span>
+                {avgWpm(verseGroup.entries) !== null && (
+                  <span class="section-label-wpm">{avgWpm(verseGroup.entries)} wpm</span>
+                )}
+                {bestWpm(verseGroup.entries) !== null && (
+                  <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(verseGroup.entries)}</span>
+                )}
+              </h2>
+              {expanded.has(key) && (
+                <BossList
+                  entries={verseGroup.entries}
+                  progress={progress}
+                  onSelect={onSelect}
+                  onEditEntry={(entry) => openEditModal(entry, { type: "category", category: "verse" })}
+                  onDeleteEntry={(id) => handleDeleteCategoryEntry("verse", id)}
+                  onMoveEntry={(id, dir) => {
+                    reorderCategoryEntry("verse", id, dir);
+                    setCategoryBump((n) => n + 1);
+                  }}
+                  onMoveTo={(id, targetId) => {
+                    reorderCategoryEntryTo("verse", id, targetId);
+                    setCategoryBump((n) => n + 1);
+                  }}
+                  onAdd={() =>
+                    setModalTarget({ kind: "category", category: "verse", categoryLabel: verseGroup.label })
+                  }
+                />
+              )}
+            </>
           )}
         </DraggableSection>
       );
@@ -429,26 +799,37 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
     if (key === "afirmaciones") {
       return (
         <DraggableSection key={key} {...dragProps}>
-          <h2 class={sectionHeaderClass(key, affirmations)} onClick={(e) => handleHeaderClick(e, key)}>
-            <span class="section-label-title">
-              <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
-              <span>Mis Afirmaciones</span>
-            </span>
-            {avgWpm(affirmations) !== null && (
-              <span class="section-label-wpm">{avgWpm(affirmations)} wpm</span>
-            )}
-            {bestWpm(affirmations) !== null && (
-              <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(affirmations)}</span>
-            )}
-          </h2>
-          {expanded.has(key) && (
-            <BossList
-              entries={affirmations}
-              progress={progress}
-              onSelect={onSelect}
-              onDeleteEntry={(id) => setAffirmations(deleteAffirmation(id))}
-              onAdd={() => setModalTarget({ kind: "afirmaciones" })}
-            />
+          {(headerDragProps) => (
+            <>
+              <h2
+                class={sectionHeaderClass(key, affirmations)}
+                onClick={(e) => handleHeaderClick(e, key)}
+                {...headerDragProps}
+              >
+                <span class="section-label-title">
+                  <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
+                  <span>Mis Afirmaciones</span>
+                </span>
+                {avgWpm(affirmations) !== null && (
+                  <span class="section-label-wpm">{avgWpm(affirmations)} wpm</span>
+                )}
+                {bestWpm(affirmations) !== null && (
+                  <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(affirmations)}</span>
+                )}
+              </h2>
+              {expanded.has(key) && (
+                <BossList
+                  entries={affirmations}
+                  progress={progress}
+                  onSelect={onSelect}
+                  onEditEntry={(entry) => openEditModal(entry, { type: "afirmaciones" })}
+                  onDeleteEntry={(id) => setAffirmations(deleteAffirmation(id))}
+                  onMoveEntry={(id, dir) => setAffirmations(reorderAffirmation(id, dir))}
+                  onMoveTo={(id, targetId) => setAffirmations(reorderAffirmationTo(id, targetId))}
+                  onAdd={() => setModalTarget({ kind: "afirmaciones" })}
+                />
+              )}
+            </>
           )}
         </DraggableSection>
       );
@@ -460,34 +841,51 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
       if (!group) return null;
       return (
         <DraggableSection key={key} {...dragProps}>
-          <h2 class={sectionHeaderClass(key, group.entries)} onClick={(e) => handleHeaderClick(e, key)}>
-            <span class="section-label-title">
-              <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
-              <span>
-                {CATEGORY_LINKS[category] ? (
-                  <a href={CATEGORY_LINKS[category]} target="_blank" rel="noopener noreferrer">
-                    {group.label}
-                  </a>
-                ) : (
-                  group.label
+          {(headerDragProps) => (
+            <>
+              <h2
+                class={sectionHeaderClass(key, group.entries)}
+                onClick={(e) => handleHeaderClick(e, key)}
+                {...headerDragProps}
+              >
+                <span class="section-label-title">
+                  <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
+                  <span>
+                    {CATEGORY_LINKS[category] ? (
+                      <a href={CATEGORY_LINKS[category]} target="_blank" rel="noopener noreferrer">
+                        {group.label}
+                      </a>
+                    ) : (
+                      group.label
+                    )}
+                  </span>
+                </span>
+                {avgWpm(group.entries) !== null && (
+                  <span class="section-label-wpm">{avgWpm(group.entries)} wpm</span>
                 )}
-              </span>
-            </span>
-            {avgWpm(group.entries) !== null && (
-              <span class="section-label-wpm">{avgWpm(group.entries)} wpm</span>
-            )}
-            {bestWpm(group.entries) !== null && (
-              <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(group.entries)}</span>
-            )}
-          </h2>
-          {expanded.has(key) && (
-            <BossList
-              entries={group.entries}
-              progress={progress}
-              onSelect={onSelect}
-              onDeleteEntry={(id) => handleDeleteCategoryEntry(category, id)}
-              onAdd={() => setModalTarget({ kind: "category", category, categoryLabel: group.label })}
-            />
+                {bestWpm(group.entries) !== null && (
+                  <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(group.entries)}</span>
+                )}
+              </h2>
+              {expanded.has(key) && (
+                <BossList
+                  entries={group.entries}
+                  progress={progress}
+                  onSelect={onSelect}
+                  onEditEntry={(entry) => openEditModal(entry, { type: "category", category })}
+                  onDeleteEntry={(id) => handleDeleteCategoryEntry(category, id)}
+                  onMoveEntry={(id, dir) => {
+                    reorderCategoryEntry(category, id, dir);
+                    setCategoryBump((n) => n + 1);
+                  }}
+                  onMoveTo={(id, targetId) => {
+                    reorderCategoryEntryTo(category, id, targetId);
+                    setCategoryBump((n) => n + 1);
+                  }}
+                  onAdd={() => setModalTarget({ kind: "category", category, categoryLabel: group.label })}
+                />
+              )}
+            </>
           )}
         </DraggableSection>
       );
@@ -499,37 +897,57 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
       if (!box) return null;
       return (
         <DraggableSection key={key} {...dragProps}>
-          <h2 class={sectionHeaderClass(key, box.entries)} onClick={(e) => handleHeaderClick(e, key)}>
-            <span class="section-label-title">
-              <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
-              <span>{box.title}</span>
-            </span>
-            <span class="section-label-actions">
-              {avgWpm(box.entries) !== null && (
-                <span class="section-label-wpm">{avgWpm(box.entries)} wpm</span>
-              )}
-              {bestWpm(box.entries) !== null && (
-                <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(box.entries)}</span>
-              )}
-              <button
-                class="btn-delete-box"
-                type="button"
-                onClick={() => handleDeleteBox(box)}
-                aria-label="Eliminar caja"
-                title="Eliminar caja"
+          {(headerDragProps) => (
+            <>
+              <h2
+                class={sectionHeaderClass(key, box.entries)}
+                onClick={(e) => handleHeaderClick(e, key)}
+                {...headerDragProps}
               >
-                🗑
-              </button>
-            </span>
-          </h2>
-          {expanded.has(key) && (
-            <BossList
-              entries={box.entries}
-              progress={progress}
-              onSelect={onSelect}
-              onDeleteEntry={(id) => setBoxes(deleteBoxEntry(box.id, id))}
-              onAdd={() => setModalTarget({ kind: "box", boxId: box.id, boxTitle: box.title })}
-            />
+                <span class="section-label-title">
+                  <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
+                  <span>{box.title}</span>
+                </span>
+                <span class="section-label-actions">
+                  {avgWpm(box.entries) !== null && (
+                    <span class="section-label-wpm">{avgWpm(box.entries)} wpm</span>
+                  )}
+                  {bestWpm(box.entries) !== null && (
+                    <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(box.entries)}</span>
+                  )}
+                  <button
+                    class="btn-edit-box"
+                    type="button"
+                    onClick={() => openEditBoxModal(box)}
+                    aria-label="Editar caja"
+                    title="Editar caja"
+                  >
+                    ✎
+                  </button>
+                  <button
+                    class="btn-delete-box"
+                    type="button"
+                    onClick={() => handleDeleteBox(box)}
+                    aria-label="Eliminar caja"
+                    title="Eliminar caja"
+                  >
+                    🗑
+                  </button>
+                </span>
+              </h2>
+              {expanded.has(key) && (
+                <BossList
+                  entries={box.entries}
+                  progress={progress}
+                  onSelect={onSelect}
+                  onEditEntry={(entry) => openEditModal(entry, { type: "box", boxId: box.id })}
+                  onDeleteEntry={(id) => setBoxes(deleteBoxEntry(box.id, id))}
+                  onMoveEntry={(id, dir) => setBoxes(reorderBoxEntry(box.id, id, dir))}
+                  onMoveTo={(id, targetId) => setBoxes(reorderBoxEntryTo(box.id, id, targetId))}
+                  onAdd={() => setModalTarget({ kind: "box", boxId: box.id, boxTitle: box.title })}
+                />
+              )}
+            </>
           )}
         </DraggableSection>
       );
@@ -570,9 +988,10 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
         <p class="subtitle">Pick a text, add your own, and start typing.</p>
       </header>
       <div class="board-layout">
-        <div class="text-section--new-box">
+        <div class="sections-grid">
+          {orderedKeys.map((key) => renderSection(key))}
           <button
-            class="btn-new-box"
+            class="text-section--new-box"
             type="button"
             onClick={() => setModalTarget({ kind: "new-box" })}
             title="Nueva caja de textos"
@@ -581,8 +1000,6 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
             +
           </button>
         </div>
-
-        <div class="sections-grid">{orderedKeys.map((key) => renderSection(key))}</div>
       </div>
 
       {modalTarget && modalCopy && (
@@ -590,14 +1007,14 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
           <div class="modal" onClick={(e) => e.stopPropagation()}>
             <h3>{modalCopy.title}</h3>
             <p class="modal-hint">{modalCopy.hint}</p>
-            {modalTarget.kind === "new-box" && (
+            {(modalTarget.kind === "new-box" || modalTarget.kind === "edit-box") && (
               <input
                 class="modal-title-input"
                 type="text"
                 value={titleDraft}
                 onInput={(e) => setTitleDraft((e.target as HTMLInputElement).value)}
                 placeholder="Título de la caja..."
-                autoFocus
+                autoFocus={modalTarget.kind === "new-box"}
               />
             )}
             <textarea
@@ -605,7 +1022,7 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
               onInput={(e) => setDraft((e.target as HTMLTextAreaElement).value)}
               rows={8}
               placeholder="Escribe o pega tu texto aquí..."
-              autoFocus={modalTarget.kind !== "new-box"}
+              autoFocus={modalTarget.kind !== "new-box" && modalTarget.kind !== "edit-box"}
             />
             <div class="modal-actions">
               <button class="btn" type="button" onClick={closeModal}>
