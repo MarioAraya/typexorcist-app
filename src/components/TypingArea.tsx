@@ -30,12 +30,28 @@ function isPrintable(key: string): boolean {
   return key.normalize("NFC").length === 1;
 }
 
+// Single shared AudioContext, reused for every keystroke sound instead of
+// creating one per keypress — a fresh AudioContext per key is expensive and,
+// on fast typing or a backgrounded tab, can pile up faster than the browser
+// reclaims them (this was the source of a multi-GB memory leak).
+let sharedAudioCtx: AudioContext | null = null;
+function getAudioCtx(): AudioContext | null {
+  try {
+    if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+      sharedAudioCtx = new AudioContext();
+    }
+    if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume();
+    return sharedAudioCtx;
+  } catch {
+    return null;
+  }
+}
+
 /** Short filtered-noise clack — mimics a mechanical typewriter key strike. */
 function playKeySound(): void {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
   try {
-    const ctx = new AudioContext();
-    if (ctx.state === "suspended") ctx.resume();
-
     const duration = 0.045;
     const bufferSize = Math.floor(ctx.sampleRate * duration);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
@@ -71,7 +87,6 @@ function playKeySound(): void {
     noise.stop(ctx.currentTime + duration);
     thump.start();
     thump.stop(ctx.currentTime + duration);
-    thump.onended = () => ctx.close();
   } catch {
     // AudioContext unavailable (e.g. test env) — silently ignore
   }
@@ -79,8 +94,9 @@ function playKeySound(): void {
 
 /** Slow, low-pitch buzz — signals a wrong key. */
 function playStuckSound(): void {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
   try {
-    const ctx = new AudioContext();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sawtooth";
@@ -91,7 +107,6 @@ function playStuckSound(): void {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.35);
-    osc.onended = () => ctx.close();
   } catch {
     // AudioContext unavailable (e.g. test env) — silently ignore
   }
