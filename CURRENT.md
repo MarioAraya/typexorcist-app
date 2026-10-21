@@ -16,13 +16,14 @@
 - [x] Verificado drag-and-drop funcionando con mouse real simulado (Playwright, spec descartado después) contra el dev server — reordena y la línea de inserción aparece correctamente
 - [x] Todo commiteado en 5 commits separados por tema (ver `git log`); `docs/*.md` sueltos quedan fuera del commit, ver pendiente abajo
 - [x] `npm run typecheck` y `npm run test` (38 tests) limpios en cada commit
+- [x] Fix drag con trackpad real: el usuario confirmó que con mouse funcionaba pero con trackpad no — el fallback a listeners en `window` solo se activaba si `setPointerCapture` lanzaba excepción, y con trackpad real el capture se puede "llamar sin error" sin redirigir eventos de verdad. Ahora window-listeners van siempre, sin depender de si el capture pareció funcionar (commit `8501774`)
 
 ## Pendiente (próximos pasos inmediatos)
 
 - [ ] **Supabase caído**: `https://jhrlcdntmtfdkwavrxni.supabase.co` no responde (DNS/timeout) ni abriendo la URL directo en el navegador — probablemente el proyecto fue pausado por inactividad (plan free) o eliminado. Revisar https://supabase.com/dashboard; si está pausado, reactivar; si no existe más, recrear usando `docs/API.md` como referencia del schema (`user_state`)
 - [ ] Decidir si commitear `docs/API.md`, `docs/FLOWS.html`, `docs/LOG.md`, `docs/README.md` (siguen sin trackear, generados sesión 2026-09-12)
 - [ ] `docs/` ya tenía `PLAN.md`, `SPEC.md`, `TASKS.md`, `TESTING.md`, `frases.txt`, `references/` de antes (desde 2026-06-02) — revisar si siguen vigentes o quedaron obsoletos frente a los nuevos README/API
-- [ ] No verificado en Safari real ni trackpad físico (solo mouse simulado vía Playwright) — confirmar drag-and-drop ahí
+- [ ] Confirmar en Safari/Chrome reales con trackpad físico que el fix de drag (commit `8501774`) resolvió el bug — solo verificado con mouse simulado vía Playwright hasta ahora
 - [ ] No hay botón visible para mover frases dentro de categorías estáticas cuando son built-in (intencional, pero sin feedback — evaluar si conviene ocultar el handle en vez de dejarlo inerte)
 - [ ] Retomar pendientes de la app macOS (Tauri) — ver sección abajo
 
