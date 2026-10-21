@@ -141,10 +141,11 @@ export function App() {
               const category = view.entry.category ?? "verse";
               const previousBestGroup = loadGroupBest()[category] ?? 0;
               const groupBestMap = saveGroupBest(category, avgWpm);
+              const boxTitle = loadBoxes().find((b) => b.id === category)?.title;
               setView({
                 name: "group-summary",
                 entry: view.entry,
-                label: CATEGORY_LABELS[category] ?? category,
+                label: boxTitle ?? CATEGORY_LABELS[category] ?? category,
                 pool,
                 avgWpm,
                 avgAccuracy,
