@@ -379,20 +379,20 @@ function BossList({
       ["lostpointercapture", onCancel],
     ];
     dragRef.current = drag;
-    let captured = false;
     try {
       handle.setPointerCapture(e.pointerId);
-      captured = true;
     } catch {
-      // Capture failed (seen on some WebKit builds) — fall back to window-level
-      // listeners below so the gesture still tracks the pointer off the handle.
+      // Capture failed outright (seen on some WebKit builds) — window
+      // listeners below still cover the gesture.
     }
-    // Always bind on window too: pointer capture sends events to `handle`
-    // even when the cursor leaves it, but a handful of browser/input
-    // combinations don't honor capture reliably, and window listeners are a
-    // harmless no-op duplicate in the common case (both fire, but onMove/onUp
-    // early-return once `dragRef.current` is cleared by whichever runs first).
-    const target: EventTarget = captured ? handle : window;
+    // Bind on window unconditionally, not just when setPointerCapture throws.
+    // A real trackpad drag showed capture can be called without throwing yet
+    // still fail to actually redirect events once the cursor leaves the
+    // 14px handle — so relying on a `captured` flag silently dropped the
+    // gesture. Binding on `window` instead of `handle` works whether or not
+    // capture is in effect, and the dragRef identity check in each handler
+    // below keeps a stray duplicate event harmless.
+    const target: EventTarget = window;
     for (const [type, fn] of drag.listeners) target.addEventListener(type, fn);
     drag.listenerTarget = target;
     setDraggingId(entryId);
