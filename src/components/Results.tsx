@@ -105,7 +105,7 @@ export function Results({ entry, nextEntry, isLastInGroup, state, previousBest, 
 
   return (
     <div class="results">
-      <h2 class="results-title">{entry.boss}</h2>
+      <h2 class="results-title">{entry.text}</h2>
       {isLastInGroup && (
         <p class="last-in-group-notice">
           🔁 Último texto de esta caja/categoría — el siguiente repite desde el inicio
@@ -119,17 +119,17 @@ export function Results({ entry, nextEntry, isLastInGroup, state, previousBest, 
         </div>
         <div class={statClass(accDelta)}>
           <span class="result-value">{accuracy}%</span>
-          <span class="result-label">accuracy</span>
+          <span class="result-label">precisión</span>
           {accDelta && <DeltaBadge delta={accDelta} />}
         </div>
         <div class={statClass(errDelta)}>
           <span class="result-value">{stats.errors}</span>
-          <span class="result-label">errors</span>
+          <span class="result-label">errores</span>
           {errDelta && <DeltaBadge delta={errDelta} />}
         </div>
         <div class={statClass(timeDelta)}>
           <span class="result-value">{stats.elapsedSeconds}s</span>
-          <span class="result-label">time</span>
+          <span class="result-label">tiempo</span>
           {timeDelta && <DeltaBadge delta={timeDelta} />}
         </div>
       </div>
@@ -148,7 +148,7 @@ export function Results({ entry, nextEntry, isLastInGroup, state, previousBest, 
 
       <div class="results-actions">
         <button class="btn btn-primary" type="button" onClick={onRestart}>
-          Retry
+          Reintentar
         </button>
         <button class="btn btn-next" type="button" onClick={onNext}>
           <span class="btn-next-label">
@@ -183,10 +183,10 @@ export function Results({ entry, nextEntry, isLastInGroup, state, previousBest, 
           </span>
         </button>
         <button class="btn" type="button" onClick={onBack}>
-          Pick another
+          Elegir otra
         </button>
       </div>
-      <p class="results-hint">SPACE pausa/reanuda el avance automático · ENTER va a la siguiente lección · R o Backspace repite</p>
+      <p class="results-hint">ESPACIO pausa/reanuda el avance automático · ENTER va a la siguiente lección · R o Backspace repite</p>
     </div>
   );
 }

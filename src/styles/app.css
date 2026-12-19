@@ -1080,6 +1080,10 @@ body {
 .results-title {
   margin: 0;
   font-size: 1.6rem;
+  max-width: 900px;
+  line-height: 1.35;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .last-in-group-notice {
@@ -1094,6 +1098,11 @@ body {
 
 .results-heatmap {
   width: 100%;
+  max-width: 720px;
+}
+
+.results-heatmap .kb-key {
+  height: 32px;
 }
 
 .results-heatmap-title {
@@ -1133,7 +1142,8 @@ body {
 
 .result-value {
   font-family: var(--mono);
-  font-size: 2.6rem;
+  font-size: 3.4rem;
+  font-weight: 700;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
 }

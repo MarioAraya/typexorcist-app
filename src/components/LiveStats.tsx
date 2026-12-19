@@ -22,9 +22,9 @@ export function LiveStats({ stats }: LiveStatsProps) {
   return (
     <div class="live-stats" role="status" aria-live="polite">
       <Stat label="wpm" value={Math.round(stats.wpm)} />
-      <Stat label="acc" value={`${Math.round(stats.accuracy)}%`} />
-      <Stat label="errors" value={stats.errors} />
-      <Stat label="time" value={`${stats.elapsedSeconds}s`} />
+      <Stat label="precisión" value={`${Math.round(stats.accuracy)}%`} />
+      <Stat label="errores" value={stats.errors} />
+      <Stat label="tiempo" value={`${stats.elapsedSeconds}s`} />
     </div>
   );
 }

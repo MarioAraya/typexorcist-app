@@ -58,7 +58,7 @@ export function GroupSummary({
 
       <div class="results-actions">
         <button class="btn" type="button" onClick={onBack}>
-          Pick another
+          Elegir otra
         </button>
         <button class="btn btn-primary" type="button" onClick={onContinue}>
           Repetir desde el inicio
