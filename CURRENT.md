@@ -1,25 +1,23 @@
 # CURRENT — TypeXorcist (ex Textorcist Typing)
 
-Última sesión: 2026-10-21
+Última sesión: 2026-12-19
 
 ## Completado esta sesión
 
-- [x] Results: números más grandes, borde+glow verde en delta positivo/muy positivo, quitado sufijo "— exorcised" del título (commit `86b0cfd`)
-- [x] Fix memory leak grave: `playKeySound`/`playStuckSound` creaban un `AudioContext` nuevo por cada tecla — tipeando rápido o con tab en background se acumulaban sin liberar (visto: 4.35GB en una pestaña). Ahora reusan un único context compartido (commit `167b435`)
-- [x] Fix app macOS (Tauri): `vite.config.ts` no apuntaba `envDir` a la raíz del repo, así que el build nunca inyectaba las vars de Supabase — login quedaba inoperante en la app nativa (commit `7f6e0c5`)
-- [x] Fix sync post-login: `TextSelect` no escuchaba `onSyncComplete`, así que tras iniciar sesión las cajas/afirmaciones remotas no aparecían hasta reiniciar la app manualmente (commit `c18ac0a`)
-- [x] Editar frases individuales (✎) en afirmaciones, cajas y extras de categoría — built-ins de `texts.json` se editan vía override local sin tocar el archivo fuente
-- [x] Editar caja completa (✎ junto al 🗑 del header) — reusa el modal "Nueva caja" prefilled
-- [x] Reordenar frases: click para activar (borde accent) + flechas de teclado, o arrastrar el handle ⠿ (Pointer Events + `setPointerCapture`, con fallback a `window` listeners)
-- [x] Fix bug de orden: cajas usaban `box.title` como `category` interna — dos cajas con mismo título mezclaban sus frases al avanzar. Ahora usan `box.id` (commits agrupados en `12148ad`)
-- [x] Botón "+" nueva caja pasa de columna lateral a card vacía al final del grid
-- [x] Verificado drag-and-drop funcionando con mouse real simulado (Playwright, spec descartado después) contra el dev server — reordena y la línea de inserción aparece correctamente
-- [x] Todo commiteado en 5 commits separados por tema (ver `git log`); `docs/*.md` sueltos quedan fuera del commit, ver pendiente abajo
-- [x] `npm run typecheck` y `npm run test` (38 tests) limpios en cada commit
-- [x] Fix drag con trackpad real: el usuario confirmó que con mouse funcionaba pero con trackpad no — el fallback a listeners en `window` solo se activaba si `setPointerCapture` lanzaba excepción, y con trackpad real el capture se puede "llamar sin error" sin redirigir eventos de verdad. Ahora window-listeners van siempre, sin depender de si el capture pareció funcionar (commit `8501774`)
+- [x] Configuración pasa de vista separada a modal (`SettingsModal` montado en raíz de `app.tsx`); ⚙ disponible también desde TypingArea. Se quitó redirect a home post-login (ya no aplica con modal) (commit `48e0f03`)
+- [x] Atajos IDE en textarea de cajas: Cmd+D (palabra / siguiente ocurrencia), Cmd+Shift+↑/↓ (mover bloque). Helpers puros en `src/lib/text-editing.ts` + tests; undo nativo preservado vía `execCommand("insertText")` (commit `7fa8807`)
+- [x] Orden de cajas ciclable: manual / fecha asc / fecha desc, persistido en `settings.boxSortOrder` (fecha sale del id `box-<ms>`). Fila "+" de frases solo visible en hover (commit `7fa8807`)
+- [x] Results: título muestra frase completa (`entry.text`, antes `entry.boss` cortado a 40 chars), 4 números 3.4rem bold, heatmap max 720px y teclas 32px. Labels restantes traducidos a español (LiveStats, GroupSummary, Results) (commit `8b471a2`)
+- [x] PWA instalable/offline con `vite-plugin-pwa` (generateSW, autoUpdate): precache app shell + texts, manifest "TypeXorcist", íconos nuevos en `public/` (192/512/maskable/apple-touch, fuente `public/icon.svg`). Verificado offline con Playwright contra `vite preview` (commit `44dd401`)
+- [x] `npm run typecheck` y `npm run test` (53 tests) limpios
+- [x] Push a GitHub → Vercel OK
 
 ## Pendiente (próximos pasos inmediatos)
 
+- [ ] **Push a gitea falló**: `192.168.0.103:3000` inaccesible (homelab apagado o fuera de LAN). Correr `/deploy gitea` cuando esté arriba
+- [ ] Instalar PWA desde URL Vercel (Safari → Archivo → Agregar al Dock) y confirmar que abre sin red; probar también en iPhone
+- [ ] SW solo activo en build prod — en `npm run dev` no hay offline (normal)
+- [ ] Botón "Siguiente — …" en Results aún usa `boss` truncado; decidir si mostrar frase completa (botón crecería)
 - [ ] **Supabase caído**: `https://jhrlcdntmtfdkwavrxni.supabase.co` no responde (DNS/timeout) ni abriendo la URL directo en el navegador — probablemente el proyecto fue pausado por inactividad (plan free) o eliminado. Revisar https://supabase.com/dashboard; si está pausado, reactivar; si no existe más, recrear usando `docs/API.md` como referencia del schema (`user_state`)
 - [ ] Decidir si commitear `docs/API.md`, `docs/FLOWS.html`, `docs/LOG.md`, `docs/README.md` (siguen sin trackear, generados sesión 2026-09-12)
 - [ ] `docs/` ya tenía `PLAN.md`, `SPEC.md`, `TASKS.md`, `TESTING.md`, `frases.txt`, `references/` de antes (desde 2026-06-02) — revisar si siguen vigentes o quedaron obsoletos frente a los nuevos README/API
@@ -51,7 +49,7 @@ Idea: en el modal "Nueva caja de textos", agregar modo alterno donde en vez de p
 
 ### App macOS universal (Tauri) — `typing-app-macos/`
 
-Sin tocar desde 2026-08-21 salvo el fix de `envDir` de hoy. Pendiente real: **confirmar visualmente** que la ventana `.app` renderiza bien.
+Sin tocar desde 2026-08-21 salvo fix de `envDir` (2026-10-21). Con PWA disponible, evaluar si Tauri sigue valiendo la pena. Pendiente real: **confirmar visualmente** que la ventana `.app` renderiza bien.
 
 - [ ] Confirmar visualmente que `.app` carga UI completa
 - [ ] Fase 2: recorrer `FEATURES.md` a mano
