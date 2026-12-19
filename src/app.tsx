@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { TextSelect } from "./components/TextSelect";
 import { TypingArea } from "./components/TypingArea";
 import { Results } from "./components/Results";
 import { GroupSummary } from "./components/GroupSummary";
-import { Settings } from "./components/Settings";
+import { SettingsModal } from "./components/Settings";
 import type { TextEntry, TypingState } from "./lib/types";
 import { computeStats } from "./lib/typing-engine";
 import { loadProgress, saveResult, loadGroupBest, saveGroupBest } from "./lib/progress";
 import { onSyncComplete } from "./lib/sync";
-import { useAuth } from "./lib/auth";
 import type { ProgressMap, TextProgress } from "./lib/progress";
 import { loadBoxes, loadAffirmations } from "./lib/custom-texts";
 import { CATEGORY_LABELS } from "./lib/categories";
@@ -42,7 +41,6 @@ function isLastInGroup(current: TextEntry): boolean {
 
 type View =
   | { name: "select" }
-  | { name: "settings" }
   | { name: "type"; entry: TextEntry; runId: number }
   | { name: "results"; entry: TextEntry; state: TypingState; previousBest?: TextProgress }
   | {
@@ -59,21 +57,11 @@ type View =
 export function App() {
   const [view, setView] = useState<View>({ name: "select" });
   const [progress, setProgress] = useState<ProgressMap>(() => loadProgress());
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Refresh once first-login push/pull to Supabase finishes (see sync.ts),
   // so a fresh account signing in on a new device picks up its remote data.
   useEffect(() => onSyncComplete(() => setProgress(loadProgress())), []);
-
-  // Return to the home screen right after a successful sign-in from Settings.
-  const authUser = useAuth();
-  const wasSignedIn = useRef(false);
-  useEffect(() => {
-    const justSignedIn = !wasSignedIn.current && authUser !== null;
-    wasSignedIn.current = authUser !== null;
-    if (justSignedIn) {
-      setView((v) => (v.name === "settings" ? { name: "select" } : v));
-    }
-  }, [authUser?.id]);
 
   // Push a history entry whenever we leave the home view, so the browser/Safari
   // back button (or swipe-back gesture) returns here from typing or results.
@@ -97,12 +85,8 @@ export function App() {
         <TextSelect
           progress={progress}
           onSelect={(entry) => setView({ name: "type", entry, runId: 0 })}
-          onOpenSettings={() => setView({ name: "settings" })}
+          onOpenSettings={() => setSettingsOpen(true)}
         />
-      )}
-
-      {view.name === "settings" && (
-        <Settings onBack={() => setView({ name: "select" })} />
       )}
 
       {view.name === "type" && (
@@ -115,6 +99,7 @@ export function App() {
           onJumpTo={(entry) => setView({ name: "type", entry, runId: 0 })}
           onBack={() => setView({ name: "select" })}
           onSkip={() => setView({ name: "type", entry: nextEntry(view.entry), runId: 0 })}
+          onOpenSettings={() => setSettingsOpen(true)}
           isLastInGroup={isLastInGroup(view.entry)}
           best={progress[view.entry.id]}
           onComplete={(state) => {
@@ -191,6 +176,8 @@ export function App() {
           onBack={() => setView({ name: "select" })}
         />
       )}
+
+      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
     </main>
   );
 }

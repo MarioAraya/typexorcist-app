@@ -21,6 +21,7 @@ interface TypingAreaProps {
   onJumpTo?: (entry: TextEntry) => void;
   onBack?: () => void;
   onSkip?: () => void;
+  onOpenSettings?: () => void;
   isLastInGroup?: boolean;
   best?: TextProgress;
   onComplete: (state: TypingState) => void;
@@ -112,7 +113,7 @@ function playStuckSound(): void {
   }
 }
 
-export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, onSkip, isLastInGroup, best, onComplete }: TypingAreaProps) {
+export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, onSkip, onOpenSettings, isLastInGroup, best, onComplete }: TypingAreaProps) {
   const [state, setState] = useState<TypingState>(() => createState(text));
   const [now, setNow] = useState(() => Date.now());
   const [pressedKey, setPressedKey] = useState<string | null>(null);
@@ -340,7 +341,7 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
         <div class="typing-header">
           {onBack && (
             <button class="btn btn-ghost back-btn" type="button" onClick={onBack}>
-              ← back
+              ← volver
             </button>
           )}
           <p class="typing-title">
@@ -407,6 +408,17 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
                 </button>
               )}
               <LiveStats stats={stats} />
+              {onOpenSettings && (
+                <button
+                  class="btn btn-ghost settings-btn"
+                  type="button"
+                  onClick={onOpenSettings}
+                  aria-label="Configuración"
+                  title="Configuración"
+                >
+                  ⚙
+                </button>
+              )}
             </div>
             {isLastInGroup && (
               <p class="last-in-group-notice last-in-group-notice--inline">

@@ -484,6 +484,22 @@ body {
   font-size: 1.1rem;
 }
 
+.modal--settings {
+  max-width: 560px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.modal-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-settings-header h3 {
+  font-size: 1.2rem;
+}
+
 .modal-hint {
   margin: 0;
   font-size: 0.78rem;

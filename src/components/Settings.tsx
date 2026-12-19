@@ -2,9 +2,6 @@ import { useState } from "preact/hooks";
 import { loadSettings, saveSettings } from "../lib/settings";
 import { useAuth, authAvailable, signIn, signUp, signOut, pushThisDevice } from "../lib/auth";
 
-interface SettingsProps {
-  onBack: () => void;
-}
 
 function AccountSection() {
   const user = useAuth();
@@ -116,7 +113,7 @@ function AccountSection() {
   );
 }
 
-export function Settings({ onBack }: SettingsProps) {
+export function Settings() {
   const [settings, setSettings] = useState(() => loadSettings());
 
   function toggleErrorSound() {
@@ -133,14 +130,6 @@ export function Settings({ onBack }: SettingsProps) {
 
   return (
     <div class="settings-view">
-      <header class="typing-header">
-        <button class="btn btn-ghost back-btn" type="button" onClick={onBack}>
-          ← back
-        </button>
-        <p class="typing-title">Configuración</p>
-        <span />
-      </header>
-
       <AccountSection />
 
       <div class="settings-list">
@@ -175,6 +164,27 @@ export function Settings({ onBack }: SettingsProps) {
             <span class="switch-knob" />
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+interface SettingsModalProps {
+  onClose: () => void;
+}
+
+/** Overlay wrapper around `Settings` — mounted at the app root so the ⚙ trigger works from any view. */
+export function SettingsModal({ onClose }: SettingsModalProps) {
+  return (
+    <div class="modal-overlay" onClick={onClose}>
+      <div class="modal modal--settings" onClick={(e) => e.stopPropagation()}>
+        <div class="modal-settings-header">
+          <h3>Configuración</h3>
+          <button class="btn btn-ghost" type="button" onClick={onClose} aria-label="Cerrar" title="Cerrar">
+            ✕
+          </button>
+        </div>
+        <Settings />
       </div>
     </div>
   );
