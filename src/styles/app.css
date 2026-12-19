@@ -232,7 +232,13 @@ body {
   font-size: 0.75rem;
   text-align: center;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  opacity: 0;
+  transition: border-color 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.boss-list:hover .boss-add-row,
+.boss-add-row:focus-visible {
+  opacity: 1;
 }
 
 .boss-add-row:hover {
@@ -521,8 +527,15 @@ body {
 
 .modal-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px;
+}
+
+.modal-shortcut-hint {
+  margin-right: auto;
+  font-size: 0.72rem;
+  color: var(--fg-dim);
 }
 
 /* ---------- Typing area ---------- */
@@ -1048,7 +1061,8 @@ body {
 }
 
 .settings-btn,
-.collapse-all-btn {
+.collapse-all-btn,
+.sort-order-btn {
   font-size: 3.4rem;
   padding: 6px 12px;
 }

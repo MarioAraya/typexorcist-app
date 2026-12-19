@@ -35,6 +35,69 @@ import {
 import type { TextBox } from "../lib/custom-texts";
 import { CATEGORY_LABELS as BASE_LABELS } from "../lib/categories";
 import { useAuth } from "../lib/auth";
+import { loadSettings, saveSettings } from "../lib/settings";
+import type { BoxSortOrder } from "../lib/settings";
+import { moveBlock, selectNextOccurrence } from "../lib/text-editing";
+
+/** Re-focus so the browser scrolls the new selection into view. */
+function revealSelection(el: HTMLTextAreaElement) {
+  el.blur();
+  el.focus();
+}
+
+/**
+ * Replaces textarea content via execCommand so the native undo stack (Cmd+Z)
+ * keeps working. Only the differing middle section is replaced. Fires an
+ * `input` event, so the controlled-state onInput handler picks it up.
+ */
+function replaceTextareaValue(el: HTMLTextAreaElement, next: string): boolean {
+  const prev = el.value;
+  let start = 0;
+  while (start < prev.length && start < next.length && prev[start] === next[start]) start++;
+  let endPrev = prev.length;
+  let endNext = next.length;
+  while (endPrev > start && endNext > start && prev[endPrev - 1] === next[endNext - 1]) {
+    endPrev--;
+    endNext--;
+  }
+  el.focus();
+  el.setSelectionRange(start, endPrev);
+  return document.execCommand("insertText", false, next.slice(start, endNext));
+}
+
+/** IDE-style shortcuts: Cmd+D (select word / next occurrence), Cmd+Shift+↑/↓ (move block). */
+function handleTextareaShortcut(e: KeyboardEvent) {
+  const el = e.currentTarget as HTMLTextAreaElement;
+  if (!e.metaKey || e.altKey || e.ctrlKey) return;
+
+  if (!e.shiftKey && e.key.toLowerCase() === "d") {
+    e.preventDefault();
+    const sel = selectNextOccurrence(el.value, el.selectionStart, el.selectionEnd);
+    if (sel) {
+      el.setSelectionRange(sel.selStart, sel.selEnd);
+      revealSelection(el);
+    }
+    return;
+  }
+
+  if (e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+    e.preventDefault();
+    const result = moveBlock(
+      el.value,
+      el.selectionStart,
+      el.selectionEnd,
+      e.key === "ArrowUp" ? "up" : "down",
+    );
+    if (!result) return;
+    if (!replaceTextareaValue(el, result.text)) {
+      // execCommand unsupported: fall back to direct assignment (loses undo).
+      el.value = result.text;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    el.setSelectionRange(result.selStart, result.selEnd);
+    revealSelection(el);
+  }
+}
 
 interface TextSelectProps {
   progress: ProgressMap;
@@ -55,6 +118,12 @@ const staticEntries = texts as TextEntry[];
 
 const ORDER_KEY = "textorcist:section-order";
 const EXPANDED_KEY = "textorcist:expanded-sections";
+
+/** Extracts the creation timestamp embedded in a box id (`box-<ms>` or `box-<ms>-<n>`). */
+function boxCreatedAt(boxId: string): number {
+  const match = boxId.match(/^box-(\d+)/);
+  return match ? Number(match[1]) : 0;
+}
 
 function loadOrder(): string[] {
   try {
@@ -422,9 +491,9 @@ function BossList({
           />
         </Fragment>
       ))}
-      {draggingId && dropBeforeId === null && <li class="boss-drop-line" aria-hidden="true" />}
+      {draggingId && dropBeforeId === null && <li key="__drop-end__" class="boss-drop-line" aria-hidden="true" />}
       {onAdd && (
-        <li class="boss-row">
+        <li key="__add-row__" class="boss-row">
           <button class="boss-add-row" type="button" onClick={onAdd}>
             + agregar
           </button>
@@ -498,6 +567,20 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   // Bump forces a re-read of localStorage-backed category overrides after add/delete.
   const [, setCategoryBump] = useState(0);
+  const [boxSortOrder, setBoxSortOrderState] = useState<BoxSortOrder>(() => loadSettings().boxSortOrder);
+
+  const SORT_CYCLE: BoxSortOrder[] = ["manual", "date-asc", "date-desc"];
+  function cycleBoxSortOrder() {
+    const next = SORT_CYCLE[(SORT_CYCLE.indexOf(boxSortOrder) + 1) % SORT_CYCLE.length];
+    setBoxSortOrderState(next);
+    saveSettings({ ...loadSettings(), boxSortOrder: next });
+  }
+  const SORT_ICON: Record<BoxSortOrder, string> = { manual: "⇅", "date-asc": "↑", "date-desc": "↓" };
+  const SORT_LABEL: Record<BoxSortOrder, string> = {
+    manual: "Orden manual (arrastrar para ordenar)",
+    "date-asc": "Cajas ordenadas por fecha — más antigua primero",
+    "date-desc": "Cajas ordenadas por fecha — más nueva primero",
+  };
 
   // After a cloud sync pulls remote data into localStorage (e.g. right after
   // login), re-read everything this component cached at mount time.
@@ -542,7 +625,25 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
   const known = new Set(defaultKeys);
   const persisted = order.filter((k) => known.has(k));
   const missing = defaultKeys.filter((k) => !persisted.includes(k));
-  const orderedKeys = [...persisted, ...missing];
+  const manualOrder = [...persisted, ...missing];
+
+  // "Orden de las cajas de texto" toggle (header icon): when not "manual",
+  // box: keys are resorted by the timestamp embedded in their id — other
+  // sections (verse, afirmaciones, static categories) keep their current
+  // relative position.
+  const orderedKeys =
+    boxSortOrder === "manual"
+      ? manualOrder
+      : (() => {
+          const boxKeys = manualOrder
+            .filter((k) => k.startsWith("box:"))
+            .sort((a, b) => {
+              const diff = boxCreatedAt(a.slice(4)) - boxCreatedAt(b.slice(4));
+              return boxSortOrder === "date-asc" ? diff : -diff;
+            });
+          let boxIndex = 0;
+          return manualOrder.map((k) => (k.startsWith("box:") ? boxKeys[boxIndex++] : k));
+        })();
 
   function toggleExpanded(key: string) {
     setExpanded((prev) => {
@@ -974,6 +1075,15 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
           {allExpanded ? "⊟" : "⊞"}
         </button>
         <button
+          class="btn btn-ghost sort-order-btn"
+          type="button"
+          onClick={cycleBoxSortOrder}
+          aria-label={SORT_LABEL[boxSortOrder]}
+          title={SORT_LABEL[boxSortOrder]}
+        >
+          {SORT_ICON[boxSortOrder]}
+        </button>
+        <button
           class="btn btn-ghost settings-btn"
           type="button"
           onClick={onOpenSettings}
@@ -985,7 +1095,7 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
       </div>
       <header class="select-header">
         <h1 class="title">Touch-typing-training</h1>
-        <p class="subtitle">Pick a text, add your own, and start typing.</p>
+        <p class="subtitle">Elegí un texto, agregá el tuyo y empezá a tipear.</p>
       </header>
       <div class="board-layout">
         <div class="sections-grid">
@@ -1013,6 +1123,14 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
                 type="text"
                 value={titleDraft}
                 onInput={(e) => setTitleDraft((e.target as HTMLInputElement).value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    handleSave();
+                  } else if (e.key === "Escape") {
+                    closeModal();
+                  }
+                }}
                 placeholder="Título de la caja..."
                 autoFocus={modalTarget.kind === "new-box"}
               />
@@ -1020,11 +1138,22 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
             <textarea
               value={draft}
               onInput={(e) => setDraft((e.target as HTMLTextAreaElement).value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  handleSave();
+                } else if (e.key === "Escape") {
+                  closeModal();
+                } else {
+                  handleTextareaShortcut(e);
+                }
+              }}
               rows={8}
               placeholder="Escribe o pega tu texto aquí..."
               autoFocus={modalTarget.kind !== "new-box" && modalTarget.kind !== "edit-box"}
             />
             <div class="modal-actions">
+              <span class="modal-shortcut-hint">⌘/Ctrl + Enter para guardar</span>
               <button class="btn" type="button" onClick={closeModal}>
                 Cancelar
               </button>
@@ -1035,6 +1164,7 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
           </div>
         </div>
       )}
+
     </div>
   );
 }

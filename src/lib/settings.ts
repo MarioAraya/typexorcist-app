@@ -1,13 +1,17 @@
 const STORAGE_KEY = "textorcist:settings";
 
+export type BoxSortOrder = "manual" | "date-asc" | "date-desc";
+
 export interface Settings {
   errorSoundEnabled: boolean;
   keySoundEnabled: boolean;
+  boxSortOrder: BoxSortOrder;
 }
 
 const DEFAULT_SETTINGS: Settings = {
   errorSoundEnabled: false,
   keySoundEnabled: false,
+  boxSortOrder: "manual",
 };
 
 export function loadSettings(): Settings {
