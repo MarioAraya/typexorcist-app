@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
   applyKeystroke,
   computeStats,
@@ -8,6 +8,8 @@ import type { TextEntry, TypingState } from "../lib/types";
 import type { TextProgress } from "../lib/progress";
 import { loadKeyStats, recordKeyError } from "../lib/key-stats";
 import { loadSettings } from "../lib/settings";
+import { useSettings } from "../lib/use-settings";
+import { keyKindFor, playErrorSound, playKeySound } from "../lib/sounds";
 import { CATEGORY_LABELS } from "../lib/categories";
 import { LiveStats } from "./LiveStats";
 import { Keyboard } from "./Keyboard";
@@ -22,6 +24,8 @@ interface TypingAreaProps {
   onBack?: () => void;
   onSkip?: () => void;
   onOpenSettings?: () => void;
+  /** True while an overlay (settings modal) owns the keyboard. */
+  suspended?: boolean;
   isLastInGroup?: boolean;
   best?: TextProgress;
   onComplete: (state: TypingState) => void;
@@ -31,89 +35,7 @@ function isPrintable(key: string): boolean {
   return key.normalize("NFC").length === 1;
 }
 
-// Single shared AudioContext, reused for every keystroke sound instead of
-// creating one per keypress — a fresh AudioContext per key is expensive and,
-// on fast typing or a backgrounded tab, can pile up faster than the browser
-// reclaims them (this was the source of a multi-GB memory leak).
-let sharedAudioCtx: AudioContext | null = null;
-function getAudioCtx(): AudioContext | null {
-  try {
-    if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
-      sharedAudioCtx = new AudioContext();
-    }
-    if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume();
-    return sharedAudioCtx;
-  } catch {
-    return null;
-  }
-}
-
-/** Short filtered-noise clack — mimics a mechanical typewriter key strike. */
-function playKeySound(): void {
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-  try {
-    const duration = 0.045;
-    const bufferSize = Math.floor(ctx.sampleRate * duration);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-    }
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-    const filter = ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(2800, ctx.currentTime);
-    filter.Q.value = 1.1;
-    const noiseGain = ctx.createGain();
-    noiseGain.gain.setValueAtTime(0.45, ctx.currentTime);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-
-    // Low percussive thump layered under the noise — gives the click body.
-    const thump = ctx.createOscillator();
-    thump.type = "square";
-    thump.frequency.setValueAtTime(180, ctx.currentTime);
-    const thumpGain = ctx.createGain();
-    thumpGain.gain.setValueAtTime(0.3, ctx.currentTime);
-    thumpGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-
-    noise.connect(filter);
-    filter.connect(noiseGain);
-    noiseGain.connect(ctx.destination);
-    thump.connect(thumpGain);
-    thumpGain.connect(ctx.destination);
-
-    noise.start();
-    noise.stop(ctx.currentTime + duration);
-    thump.start();
-    thump.stop(ctx.currentTime + duration);
-  } catch {
-    // AudioContext unavailable (e.g. test env) — silently ignore
-  }
-}
-
-/** Slow, low-pitch buzz — signals a wrong key. */
-function playStuckSound(): void {
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-  try {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(65, ctx.currentTime);
-    gain.gain.setValueAtTime(0.06, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.35);
-  } catch {
-    // AudioContext unavailable (e.g. test env) — silently ignore
-  }
-}
-
-export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, onSkip, onOpenSettings, isLastInGroup, best, onComplete }: TypingAreaProps) {
+export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, onSkip, onOpenSettings, suspended = false, isLastInGroup, best, onComplete }: TypingAreaProps) {
   const [state, setState] = useState<TypingState>(() => createState(text));
   const [now, setNow] = useState(() => Date.now());
   const [pressedKey, setPressedKey] = useState<string | null>(null);
@@ -121,6 +43,19 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
   const [keyErrorCounts, setKeyErrorCounts] = useState<Record<string, number>>(
     () => loadKeyStats().errors,
   );
+  const settings = useSettings();
+  const [typingActive, setTypingActive] = useState(false);
+  const typingIdleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const markTypingRef = useRef(() => {
+    setTypingActive(true);
+    if (typingIdleTimer.current) clearTimeout(typingIdleTimer.current);
+    typingIdleTimer.current = setTimeout(() => setTypingActive(false), 700);
+  });
+  useEffect(() => () => {
+    if (typingIdleTimer.current) clearTimeout(typingIdleTimer.current);
+  }, []);
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const caretRef = useRef<HTMLSpanElement>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
   const prevStuckKey = useRef<string | null>(null);
@@ -129,7 +64,21 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
   const stateRef = useRef(state);
   stateRef.current = state;
   const focusedRef = useRef(focused);
-  focusedRef.current = focused;
+  focusedRef.current = focused && !suspended;
+  const suspendedRef = useRef(suspended);
+  suspendedRef.current = suspended;
+
+  // An overlay took the keyboard: pause a running session and release focus;
+  // give it back when the overlay closes.
+  useEffect(() => {
+    if (suspended) {
+      const s = stateRef.current;
+      if (s.startedAt !== null && s.completedAt === null) setFocused(false);
+      hiddenInputRef.current?.blur();
+    } else if (focused) {
+      requestAnimationFrame(() => hiddenInputRef.current?.focus());
+    }
+  }, [suspended]);
 
   useEffect(() => {
     setState(createState(text));
@@ -150,7 +99,8 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
     const prev = prevStuckKey.current;
     prevStuckKey.current = state.stuckKey;
     if (state.stuckKey !== null && state.stuckKey !== prev) {
-      if (loadSettings().errorSoundEnabled) playStuckSound();
+      const st = loadSettings();
+      if (st.errorSoundEnabled) playErrorSound(st.soundVolume);
     }
   }, [state.stuckKey]);
 
@@ -165,9 +115,11 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
           recordKeyError(expected, key);
           setKeyErrorCounts(loadKeyStats().errors);
         }
-      } else if (next.cursor > prev.cursor && loadSettings().keySoundEnabled) {
-        playKeySound();
+      } else if (next.cursor > prev.cursor) {
+        const st = loadSettings();
+        if (st.keySound !== "off") playKeySound(st.keySound, keyKindFor(prev.text[prev.cursor] ?? ""), st.soundVolume);
       }
+      if (next.cursor !== prev.cursor) markTypingRef.current();
       if (!wasComplete && next.completedAt !== null) onCompleteRef.current(next);
       return next;
     });
@@ -233,6 +185,7 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
   // Engine input is handled by the hidden input above.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (suspendedRef.current) return;
       setPressedKey(e.key);
       if (!focusedRef.current) {
         if (e.key === "Enter") {
@@ -286,6 +239,28 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
     return () => window.removeEventListener("blur", onBlur);
   }, []);
 
+  useEffect(() => {
+    const onResize = () => setNow(Date.now());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  // Smooth caret: one absolutely-positioned bar that glides to the current char.
+  useLayoutEffect(() => {
+    const textEl = textRef.current;
+    const caret = caretRef.current;
+    if (!textEl || !caret) return;
+    const chars = textEl.querySelectorAll<HTMLElement>("[data-char]");
+    const target = chars[state.cursor];
+    if (!target) {
+      caret.style.opacity = "0";
+      return;
+    }
+    caret.style.opacity = "";
+    caret.style.height = `${target.offsetHeight * 0.8}px`;
+    caret.style.transform = `translate(${target.offsetLeft - 1}px, ${target.offsetTop + target.offsetHeight * 0.1}px)`;
+  });
+
   const stats = computeStats(state, now);
   const expectedKey = state.text[state.cursor] ?? null;
 
@@ -324,8 +299,13 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
   const gameInProgress = state.startedAt !== null && state.completedAt === null;
   const paused = !focused && gameInProgress;
 
+  const focusDim = settings.focusMode && gameInProgress && focused;
+
   return (
-    <div class="typing-area" ref={containerRef}>
+    <div
+      class={`typing-area${focusDim ? " typing-area--focus" : ""}${typingActive ? " typing-area--active" : ""}`}
+      ref={containerRef}
+    >
       {/* Hidden input captures composed chars (á é ó) from dead-key sequences on macOS */}
       <input
         ref={hiddenInputRef}
@@ -337,54 +317,77 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
         spellcheck={false}
         tabIndex={-1}
       />
+      {onOpenSettings && (
+        <button
+          class="floating-settings"
+          type="button"
+          onClick={onOpenSettings}
+          aria-label="Configuración"
+          title="Configuración"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-2-1.2L14.5 3h-4l-.4 2.6a7.3 7.3 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7.3 7.3 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"
+            />
+          </svg>
+        </button>
+      )}
       {entry && (
-        <div class="typing-header">
-          {onBack && (
-            <button class="btn btn-ghost back-btn" type="button" onClick={onBack}>
-              ← volver
-            </button>
-          )}
-          <p class="typing-title">
-            {categories.length > 1 && onJumpTo ? (
-              <select
-                class="typing-title-select"
-                value={entry.category ?? "verse"}
-                onChange={handleCategoryChange}
-                onBlur={refocusHiddenInput}
-              >
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {CATEGORY_LABELS[cat] ?? cat}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              categoryLabel
+        <header class="typing-header dim-on-focus">
+          <div class="typing-header-row">
+            {onBack && (
+              <button class="btn btn-ghost back-btn" type="button" onClick={onBack}>
+                ← volver
+              </button>
             )}
-            {" — "}
-            {siblings && siblings.length > 1 && onJumpTo ? (
-              <select
-                class="typing-title-select"
-                value={entry.id}
-                onChange={(e) => {
-                  const id = (e.target as HTMLSelectElement).value;
-                  const next = siblings.find((s) => s.id === id);
-                  if (next) onJumpTo(next);
-                }}
-                onBlur={refocusHiddenInput}
-              >
-                {siblings.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.boss}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              entry.boss
-            )}
-          </p>
-          <div class="typing-right">
-            <div class="typing-right-top">
+            <div class="typing-title">
+              <span class="typing-title-category">
+                {categories.length > 1 && onJumpTo ? (
+                  <select
+                    class="typing-title-select"
+                    value={entry.category ?? "verse"}
+                    onChange={handleCategoryChange}
+                    onBlur={refocusHiddenInput}
+                  >
+                    {categories.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {CATEGORY_LABELS[cat] ?? cat}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  categoryLabel
+                )}
+              </span>
+              <span class="typing-title-entry" title={entry.boss}>
+                {siblings && siblings.length > 1 && onJumpTo ? (
+                  <select
+                    class="typing-title-select"
+                    value={entry.id}
+                    onChange={(e) => {
+                      const id = (e.target as HTMLSelectElement).value;
+                      const next = siblings.find((s) => s.id === id);
+                      if (next) onJumpTo(next);
+                    }}
+                    onBlur={refocusHiddenInput}
+                  >
+                    {siblings.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.boss}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  entry.boss
+                )}
+              </span>
+            </div>
+            <div class="typing-actions">
               <button
                 class="btn btn-ghost typing-action"
                 type="button"
@@ -407,35 +410,28 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
                   ⏭ siguiente
                 </button>
               )}
-              <LiveStats stats={stats} />
-              {onOpenSettings && (
-                <button
-                  class="btn btn-ghost settings-btn"
-                  type="button"
-                  onClick={onOpenSettings}
-                  aria-label="Configuración"
-                  title="Configuración"
-                >
-                  ⚙
-                </button>
-              )}
             </div>
-            {isLastInGroup && (
-              <p class="last-in-group-notice last-in-group-notice--inline">
-                🔁 último texto — repite desde el inicio
-              </p>
-            )}
+          </div>
+          <div class="typing-stats-bar">
+            <LiveStats stats={stats} />
             {best && (
               <p class="best-reference">
-                Mejor: {best.wpm} wpm · {best.accuracy}% · {best.errors ?? "—"} err · {best.timeSeconds ?? "—"}s
+                <span class="best-reference-label">mejor</span> {best.wpm} wpm · {best.accuracy}% ·{" "}
+                {best.errors ?? "—"} err · {best.timeSeconds ?? "—"}s
               </p>
             )}
           </div>
-        </div>
+          {isLastInGroup && (
+            <p class="last-in-group-notice last-in-group-notice--inline">
+              🔁 último texto — repite desde el inicio
+            </p>
+          )}
+        </header>
       )}
       <div class="typing-content">
         <DraggablePanel id="typing-text">
-          <p class="typing-text" aria-label="text to type">
+          <p class="typing-text" aria-label="text to type" ref={textRef}>
+            <span class="caret" ref={caretRef} aria-hidden="true" />
             {Array.from(state.text).map((ch, i) => {
               const isStuck = i === state.cursor && state.stuckKey !== null;
               return (
@@ -459,7 +455,13 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
           </p>
         </DraggablePanel>
         <DraggablePanel id="keyboard">
-          <Keyboard expectedKey={expectedKey} pressedKey={pressedKey} errorCounts={keyErrorCounts} />
+          <div class="dim-on-focus">
+            <Keyboard
+              expectedKey={expectedKey}
+              pressedKey={pressedKey}
+              errorCounts={settings.heatmapWhileTyping ? keyErrorCounts : undefined}
+            />
+          </div>
         </DraggablePanel>
         {paused && (
           <div class="pause-overlay" onClick={() => { setFocused(true); hiddenInputRef.current?.focus(); }}>

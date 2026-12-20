@@ -1,5 +1,8 @@
-import { useState } from "preact/hooks";
-import { loadSettings, saveSettings } from "../lib/settings";
+import { useEffect, useState } from "preact/hooks";
+import { THEMES, loadSettings, saveSettings } from "../lib/settings";
+import type { Settings as SettingsData } from "../lib/settings";
+import { SOUND_PACKS, playErrorSound, playKeySound } from "../lib/sounds";
+import type { KeySoundSetting } from "../lib/sounds";
 import { useAuth, authAvailable, signIn, signUp, signOut, pushThisDevice } from "../lib/auth";
 
 
@@ -33,10 +36,10 @@ function AccountSection() {
             </span>
           </div>
           <div class="auth-actions">
-            <button class="btn btn-ghost" type="button" onClick={handlePush} disabled={busy}>
+            <button class="btn btn-sm" type="button" onClick={handlePush} disabled={busy}>
               {pushed ? "Subido ✓" : "Subir este dispositivo a la nube"}
             </button>
-            <button class="btn btn-ghost" type="button" onClick={() => signOut()}>
+            <button class="btn btn-sm btn-danger-soft" type="button" onClick={() => signOut()}>
               Cerrar sesión
             </button>
           </div>
@@ -113,58 +116,166 @@ function AccountSection() {
   );
 }
 
+function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      class={`switch${on ? " switch--on" : ""}`}
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={onClick}
+    >
+      <span class="switch-knob" />
+    </button>
+  );
+}
+
 export function Settings() {
   const [settings, setSettings] = useState(() => loadSettings());
 
-  function toggleErrorSound() {
-    const next = { ...settings, errorSoundEnabled: !settings.errorSoundEnabled };
+  function update(patch: Partial<SettingsData>) {
+    const next = { ...settings, ...patch };
     setSettings(next);
     saveSettings(next);
   }
 
-  function toggleKeySound() {
-    const next = { ...settings, keySoundEnabled: !settings.keySoundEnabled };
-    setSettings(next);
-    saveSettings(next);
+  function pickSound(id: KeySoundSetting) {
+    update({ keySound: id });
+    if (id !== "off") {
+      // Short preview: a few keys + space, like a word being typed.
+      [0, 90, 170, 260].forEach((ms, i) =>
+        setTimeout(() => playKeySound(id, i === 3 ? "space" : "key", settings.soundVolume), ms),
+      );
+    }
   }
+
+  const soundOn = settings.keySound !== "off" || settings.errorSoundEnabled;
 
   return (
     <div class="settings-view">
       <AccountSection />
 
-      <div class="settings-list">
-        <div class="settings-row">
-          <div class="settings-row-text">
-            <span class="settings-row-label">Sonido de error</span>
-            <span class="settings-row-hint">Reproduce un zumbido al presionar una tecla incorrecta.</span>
-          </div>
-          <button
-            class={`switch${settings.errorSoundEnabled ? " switch--on" : ""}`}
-            type="button"
-            role="switch"
-            aria-checked={settings.errorSoundEnabled}
-            onClick={toggleErrorSound}
-          >
-            <span class="switch-knob" />
-          </button>
+      <section class="settings-section">
+        <h4 class="settings-section-title">Apariencia</h4>
+        <div class="theme-grid" role="radiogroup" aria-label="Tema">
+          {THEMES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={settings.theme === t.id}
+              class={`theme-chip${settings.theme === t.id ? " theme-chip--on" : ""}`}
+              onClick={() => update({ theme: t.id })}
+            >
+              <span class="theme-swatch" style={{ background: t.bg, color: t.fg }} aria-hidden="true">
+                <span class="theme-swatch-text">Aa</span>
+                <span class="theme-swatch-dot" style={{ background: t.accent }} />
+              </span>
+              <span class="theme-chip-label">{t.label}</span>
+            </button>
+          ))}
         </div>
+      </section>
 
-        <div class="settings-row">
-          <div class="settings-row-text">
-            <span class="settings-row-label">Sonido de máquina de escribir</span>
-            <span class="settings-row-hint">Reproduce un clic mecánico al presionar cada tecla correcta.</span>
+      <section class="settings-section">
+        <h4 class="settings-section-title">Sonido</h4>
+        <div class="settings-list">
+          <div class="settings-row settings-row--column">
+            <div class="settings-row-text">
+              <span class="settings-row-label">Sonido de teclas</span>
+              <span class="settings-row-hint">Se reproduce en cada tecla correcta. Elegí uno para escucharlo.</span>
+            </div>
+            <div class="sound-grid" role="radiogroup" aria-label="Sonido de teclas">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={settings.keySound === "off"}
+                class={`sound-chip${settings.keySound === "off" ? " sound-chip--on" : ""}`}
+                onClick={() => pickSound("off")}
+              >
+                <span class="sound-chip-label">Silencio</span>
+                <span class="sound-chip-hint">Sin sonido</span>
+              </button>
+              {SOUND_PACKS.map((pack) => (
+                <button
+                  key={pack.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={settings.keySound === pack.id}
+                  class={`sound-chip${settings.keySound === pack.id ? " sound-chip--on" : ""}`}
+                  onClick={() => pickSound(pack.id)}
+                >
+                  <span class="sound-chip-label">{pack.label}</span>
+                  <span class="sound-chip-hint">{pack.hint}</span>
+                </button>
+              ))}
+            </div>
           </div>
-          <button
-            class={`switch${settings.keySoundEnabled ? " switch--on" : ""}`}
-            type="button"
-            role="switch"
-            aria-checked={settings.keySoundEnabled}
-            onClick={toggleKeySound}
-          >
-            <span class="switch-knob" />
-          </button>
+
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <span class="settings-row-label">Sonido de error</span>
+              <span class="settings-row-hint">Un "bonk" corto al presionar una tecla incorrecta.</span>
+            </div>
+            <Toggle
+              label="Sonido de error"
+              on={settings.errorSoundEnabled}
+              onClick={() => {
+                const on = !settings.errorSoundEnabled;
+                update({ errorSoundEnabled: on });
+                if (on) playErrorSound(settings.soundVolume);
+              }}
+            />
+          </div>
+
+          <div class={`settings-row${soundOn ? "" : " settings-row--disabled"}`}>
+            <div class="settings-row-text">
+              <span class="settings-row-label">Volumen</span>
+              <span class="settings-row-hint">{settings.soundVolume}%</span>
+            </div>
+            <input
+              class="range"
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={settings.soundVolume}
+              disabled={!soundOn}
+              style={{ "--fill": `${settings.soundVolume}%` }}
+              onInput={(e) => update({ soundVolume: Number((e.target as HTMLInputElement).value) })}
+              onChange={() => {
+                if (settings.keySound !== "off") playKeySound(settings.keySound, "key", settings.soundVolume);
+              }}
+              aria-label="Volumen"
+            />
+          </div>
         </div>
-      </div>
+      </section>
+
+      <section class="settings-section">
+        <h4 class="settings-section-title">Tipeo</h4>
+        <div class="settings-list">
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <span class="settings-row-label">Modo foco</span>
+              <span class="settings-row-hint">Atenúa el header y el teclado mientras tipeás. Vuelven al pasar el mouse.</span>
+            </div>
+            <Toggle label="Modo foco" on={settings.focusMode} onClick={() => update({ focusMode: !settings.focusMode })} />
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <span class="settings-row-label">Mapa de errores al tipear</span>
+              <span class="settings-row-hint">Muestra tus teclas más falladas sobre el teclado durante la sesión.</span>
+            </div>
+            <Toggle
+              label="Mapa de errores al tipear"
+              on={settings.heatmapWhileTyping}
+              onClick={() => update({ heatmapWhileTyping: !settings.heatmapWhileTyping })}
+            />
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -175,12 +286,24 @@ interface SettingsModalProps {
 
 /** Overlay wrapper around `Settings` — mounted at the app root so the ⚙ trigger works from any view. */
 export function SettingsModal({ onClose }: SettingsModalProps) {
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+
   return (
     <div class="modal-overlay" onClick={onClose}>
       <div class="modal modal--settings" onClick={(e) => e.stopPropagation()}>
         <div class="modal-settings-header">
           <h3>Configuración</h3>
-          <button class="btn btn-ghost" type="button" onClick={onClose} aria-label="Cerrar" title="Cerrar">
+          <button class="icon-btn" type="button" onClick={onClose} aria-label="Cerrar" title="Cerrar (Esc)">
             ✕
           </button>
         </div>

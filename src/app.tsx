@@ -54,8 +54,29 @@ type View =
       isNewBest: boolean;
     };
 
+type ViewTransitionDoc = Document & {
+  startViewTransition?: (cb: () => Promise<void> | void) => unknown;
+};
+
+/** Cross-fade screen changes where the View Transitions API exists (Chrome 111+, Safari 18+). */
+function withViewTransition(update: () => void) {
+  const doc = document as ViewTransitionDoc;
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (!doc.startViewTransition || reduce) {
+    update();
+    return;
+  }
+  // Preact flushes renders on a microtask; resolving on the next macrotask
+  // guarantees the new DOM is in place before the transition snapshots it.
+  doc.startViewTransition(() => {
+    update();
+    return new Promise<void>((resolve) => setTimeout(resolve, 0));
+  });
+}
+
 export function App() {
-  const [view, setView] = useState<View>({ name: "select" });
+  const [view, setViewRaw] = useState<View>({ name: "select" });
+  const setView = (next: View) => withViewTransition(() => setViewRaw(next));
   const [progress, setProgress] = useState<ProgressMap>(() => loadProgress());
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -100,6 +121,7 @@ export function App() {
           onBack={() => setView({ name: "select" })}
           onSkip={() => setView({ name: "type", entry: nextEntry(view.entry), runId: 0 })}
           onOpenSettings={() => setSettingsOpen(true)}
+          suspended={settingsOpen}
           isLastInGroup={isLastInGroup(view.entry)}
           best={progress[view.entry.id]}
           onComplete={(state) => {

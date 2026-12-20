@@ -16,6 +16,22 @@
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --radius: 10px;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --glass: rgba(35, 35, 41, 0.62);
+  --shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.25);
+  --ease-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --key-bg: #222226;
+  --key-border: #36363d;
+  --track: #3a3a40;
+  --tint-1: rgba(255, 255, 255, 0.02);
+  --tint-2: rgba(255, 255, 255, 0.06);
+  --tint-3: rgba(255, 255, 255, 0.08);
+  --overlay: rgba(8, 8, 10, 0.55);
+  --accent-hover-mix: #fff;
+  --star: #ffc83d;
+  color-scheme: dark;
   --maxw: 820px;
 
   /* Finger color palette — keybr.com scheme adapted for dark bg */
@@ -37,4 +53,73 @@
   /* Soft-error (autocorrected char) */
   --soft-error:    #ff9999;
   --soft-error-bg: rgba(255, 153, 153, 0.08);
+}
+
+/* ---------- Light themes ---------- */
+
+:root[data-theme="mint"],
+:root[data-theme="light"] {
+  color-scheme: light;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.14);
+  --tint-1: rgba(0, 0, 0, 0.02);
+  --tint-2: rgba(0, 0, 0, 0.05);
+  --tint-3: rgba(0, 0, 0, 0.07);
+  --overlay: rgba(20, 30, 25, 0.32);
+  --accent-hover-mix: #000;
+  --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --incorrect: #d63c3c;
+  --incorrect-bg: rgba(214, 60, 60, 0.1);
+  --stuck-bg: rgba(214, 60, 60, 0.12);
+  --stuck-ring: #d63c3c;
+  --ghost-fg: rgba(214, 60, 60, 0.6);
+  --soft-error: #c25555;
+  --soft-error-bg: rgba(194, 85, 85, 0.08);
+  --star: #e0a400;
+}
+
+/* Verde claro: fondo menta, acento verde bosque */
+:root[data-theme="mint"] {
+  --bg: #e6f4ea;
+  --bg-raised: #f5fbf7;
+  --fg: #173323;
+  --fg-dim: #9fbcaa;
+  --fg-muted: #4f7460;
+  --correct: #173323;
+  --accent: #1f9d55;
+  --accent-fg: #ffffff;
+  --caret: #1f9d55;
+  --glass: rgba(245, 251, 247, 0.72);
+  --key-bg: #d7eadd;
+  --key-border: #b5d2bf;
+  --track: #c3dccb;
+}
+
+/* Blanco: limpio, acento ámbar oscuro (legible sobre blanco) */
+:root[data-theme="light"] {
+  --bg: #f4f4f7;
+  --bg-raised: #ffffff;
+  --fg: #1d1d22;
+  --fg-dim: #b7b7c0;
+  --fg-muted: #6b6b76;
+  --correct: #1d1d22;
+  --accent: #c27c0e;
+  --accent-fg: #ffffff;
+  --caret: #c27c0e;
+  --glass: rgba(255, 255, 255, 0.75);
+  --key-bg: #eeeef2;
+  --key-border: #d6d6dd;
+  --track: #dcdce2;
+}
+
+/* Raised surfaces need a hairline on white-ish backgrounds */
+:root[data-theme="mint"] .kb,
+:root[data-theme="light"] .kb {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), inset 0 0 0 1px var(--border);
+}
+
+/* Finger tints: lighter mix on light themes so labels stay readable */
+:root[data-theme="mint"] .kb-key[data-modifier="false"],
+:root[data-theme="light"] .kb-key[data-modifier="false"] {
+  --tint-strength: 30%;
 }
