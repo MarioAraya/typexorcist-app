@@ -10,7 +10,6 @@ npm run build        # tsc + vite build → dist/
 npm run typecheck    # tsc --noEmit (no emit)
 npm run test         # vitest run (single pass)
 npm run test:watch   # vitest watch mode
-npm run fetch-texts  # regenerate src/data/texts.json from wiki (needs network)
 ```
 
 Run a single test file:
@@ -18,14 +17,14 @@ Run a single test file:
 npx vitest run src/lib/typing-engine.test.ts
 ```
 
-Coverage (only `src/lib/**` and `scripts/parse-poem.ts` are tracked):
+Coverage (only `src/lib/**` is tracked):
 ```bash
 npx vitest run --coverage
 ```
 
 ## Architecture
 
-Single-page Preact app. No router library — `app.tsx` owns a `View` union type (`select | type | results`) and switches components directly.
+Single-page Preact app (**Teclea**, installable PWA). No router library — `app.tsx` owns a `View` union type (`select | type | results`) and switches components directly.
 
 ### Data flow
 
@@ -52,7 +51,7 @@ Side effects (buzz sound, CSS shiver) live in `TypingArea`, not the engine.
 
 ### Key design decisions
 
-- `texts.json` is committed — wiki API has CORS issues in browser, fetch is build-time only
+- `texts.json` is hand-maintained and committed. Never add third-party copyrighted text (the old Textorcist wiki scraper was removed for that reason). App name is **Teclea**; localStorage keys keep the legacy `textorcist:` prefix for data compatibility — don't rename them
 - `color-mix()` in CSS requires Chrome 111+ / Firefox 113+
 - `vitest.config.ts` sets `environment: "node"` globally; `TypingArea.test.tsx` overrides to `happy-dom` via `@vitest-environment happy-dom` docblock
 - No ESLint config exists — `npm run lint` would fail; don't add or run it without adding config first

@@ -1,18 +1,26 @@
-# CURRENT — TypeXorcist (ex Textorcist Typing)
+# CURRENT — Teclea (ex TypeXorcist / Textorcist Typing)
 
-Última sesión: 2026-12-19
+Última sesión: 2026-12-20
 
-## Completado esta sesión
+## Completado esta sesión (2026-12-19 → 20)
 
-- [x] Configuración pasa de vista separada a modal (`SettingsModal` montado en raíz de `app.tsx`); ⚙ disponible también desde TypingArea. Se quitó redirect a home post-login (ya no aplica con modal) (commit `48e0f03`)
-- [x] Atajos IDE en textarea de cajas: Cmd+D (palabra / siguiente ocurrencia), Cmd+Shift+↑/↓ (mover bloque). Helpers puros en `src/lib/text-editing.ts` + tests; undo nativo preservado vía `execCommand("insertText")` (commit `7fa8807`)
-- [x] Orden de cajas ciclable: manual / fecha asc / fecha desc, persistido en `settings.boxSortOrder` (fecha sale del id `box-<ms>`). Fila "+" de frases solo visible en hover (commit `7fa8807`)
-- [x] Results: título muestra frase completa (`entry.text`, antes `entry.boss` cortado a 40 chars), 4 números 3.4rem bold, heatmap max 720px y teclas 32px. Labels restantes traducidos a español (LiveStats, GroupSummary, Results) (commit `8b471a2`)
-- [x] PWA instalable/offline con `vite-plugin-pwa` (generateSW, autoUpdate): precache app shell + texts, manifest "TypeXorcist", íconos nuevos en `public/` (192/512/maskable/apple-touch, fuente `public/icon.svg`). Verificado offline con Playwright contra `vite preview` (commit `44dd401`)
-- [x] `npm run typecheck` y `npm run test` (53 tests) limpios
-- [x] Push a GitHub → Vercel OK
+- [x] UI moderna: ⚙ flotante, header de tipeo en 2 filas, caret deslizante, modo foco, View Transitions, count-up en Results (`fd86d95`)
+- [x] Sonidos sintetizados seleccionables (6 paquetes) + volumen + sonido de error nuevo (`src/lib/sounds.ts`)
+- [x] Temas Oscuro / Verde claro / Blanco (`data-theme`, tokens en `theme.css`)
+- [x] Favoritos: ★ + tecla F en Results, sección "★ Favoritos" en el inicio, sincronizados (`478bceb`)
+- [x] `PLAN.md` (modernización UI) y `LAUNCH.md` (checklist de lanzamiento y monetización) (`ea9acaa`)
+- [x] **Sin commitear aún**: sacado todo el contenido de Textorcist (categoría + scraper de la wiki), app renombrada a **Teclea** (título, manifest, íconos "Te"), nueva categoría "Primeros pasos" (8 ejercicios progresivos), afirmaciones iniciales genéricas (solo para usuarios nuevos), copy en tú neutro, sync con merge (`src/lib/sync-merge.ts` + tests) en vez de pisar datos, bienvenida en la primera visita, aviso mobile, `public/privacidad.html`, botón "Borrar mi cuenta" + RPC `delete_account` en `supabase/schema.sql`
+- [x] typecheck + 60 tests + build limpios; flujo de primera visita, privacidad y aviso mobile verificados con Playwright
 
 ## Pendiente (próximos pasos inmediatos)
+
+- [ ] Commitear y deployar el cambio Teclea / legal / onboarding
+- [ ] Al reactivar Supabase: correr `supabase/schema.sql` completo (incluye la función nueva `delete_account`)
+- [ ] Agregar un email de contacto en `public/privacidad.html`
+- [ ] Revisar disponibilidad del dominio y handles de "Teclea"; el dominio objetivo `typexorcist.marioaraya.com` hay que renombrarlo
+- [ ] Repo GitHub `typexorcist-app` y el proyecto Vercel siguen con el nombre viejo (renombrar es opcional)
+- [ ] Si tenías frases propias agregadas a la categoría "The Textorcist", ya no se muestran (la categoría no existe)
+- [ ] Siguiente bloque de `LAUNCH.md`: dominio, `og:image`, analítica (Plausible/Umami), Sentry, teclados España/US-Intl
 
 - [ ] **Push a gitea falló**: `192.168.0.103:3000` inaccesible (homelab apagado o fuera de LAN). Correr `/deploy gitea` cuando esté arriba
 - [ ] Instalar PWA desde URL Vercel (Safari → Archivo → Agregar al Dock) y confirmar que abre sin red; probar también en iPhone
