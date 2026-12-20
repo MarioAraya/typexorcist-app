@@ -430,7 +430,7 @@ export function TypingArea({ text, entry, siblings, catalog, onJumpTo, onBack, o
       )}
       <div class="typing-content">
         <DraggablePanel id="typing-text">
-          <p class="typing-text" aria-label="text to type" ref={textRef}>
+          <p class="typing-text" aria-label="texto a escribir" ref={textRef}>
             <span class="caret" ref={caretRef} aria-hidden="true" />
             {Array.from(state.text).map((ch, i) => {
               const isStuck = i === state.cursor && state.stuckKey !== null;

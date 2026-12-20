@@ -106,14 +106,10 @@ interface TextSelectProps {
   onOpenSettings: () => void;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  ...BASE_LABELS,
-  verse: "Game: The Textorcist",
-};
+const CATEGORY_LABELS: Record<string, string> = BASE_LABELS;
 
-const CATEGORY_LINKS: Record<string, string> = {
-  verse: "https://store.steampowered.com/app/940680/The_Textorcist_The_Story_of_Ray_Bibbia/",
-};
+/** Optional external link per static category (rendered on the section title). */
+const CATEGORY_LINKS: Record<string, string> = {};
 
 const staticEntries = texts as TextEntry[];
 
@@ -147,7 +143,8 @@ function saveOrder(order: string[]): void {
 function loadExpanded(): string[] {
   try {
     const raw = localStorage.getItem(EXPANDED_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : [];
+    // Never saved yet (first visit): open the starter section so the board isn't all collapsed.
+    return raw ? (JSON.parse(raw) as string[]) : ["cat:inicio"];
   } catch {
     return [];
   }
@@ -609,8 +606,9 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
     label: CATEGORY_LABELS[cat] ?? cat,
     entries: getCategoryEntries(cat, staticEntries.filter((e) => (e.category ?? "verse") === cat)),
   }));
-  const verseGroup = grouped.find((g) => g.category === "verse");
-  const restGroups = grouped.filter((g) => g.category !== "verse");
+  // "Primeros pasos" leads the board so a first-time visitor starts there.
+  const starterGroup = grouped.find((g) => g.category === "inicio");
+  const restGroups = grouped;
 
   function findSectionKeyFor(entryId: string | null): string | null {
     if (!entryId) return null;
@@ -638,9 +636,9 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
 
   const defaultKeys = [
     ...(favoriteEntries.length > 0 ? ["favoritos"] : []),
-    ...(verseGroup ? ["cat:verse"] : []),
+    ...(starterGroup ? ["cat:inicio"] : []),
     "afirmaciones",
-    ...restGroups.map((g) => `cat:${g.category}`),
+    ...restGroups.filter((g) => g !== starterGroup).map((g) => `cat:${g.category}`),
     ...boxes.map((b) => `box:${b.id}`),
   ];
   const known = new Set(defaultKeys);
@@ -652,7 +650,7 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
 
   // "Orden de las cajas de texto" toggle (header icon): when not "manual",
   // box: keys are resorted by the timestamp embedded in their id — other
-  // sections (verse, afirmaciones, static categories) keep their current
+  // sections (favoritos, afirmaciones, static categories) keep their current
   // relative position.
   const orderedKeys =
     boxSortOrder === "manual"
@@ -870,55 +868,6 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
       onDragEnd: handleDragEnd,
       className: key === featuredKey ? "text-section--featured" : undefined,
     };
-
-    if (key === "cat:verse" && verseGroup) {
-      return (
-        <DraggableSection key={key} {...dragProps}>
-          {(headerDragProps) => (
-            <>
-              <h2
-                class={sectionHeaderClass(key, verseGroup.entries)}
-                onClick={(e) => handleHeaderClick(e, key)}
-                {...headerDragProps}
-              >
-                <span class="section-label-title">
-                  <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
-                  <a href={CATEGORY_LINKS.verse} target="_blank" rel="noopener noreferrer">
-                    {verseGroup.label}
-                  </a>
-                </span>
-                {avgWpm(verseGroup.entries) !== null && (
-                  <span class="section-label-wpm">{avgWpm(verseGroup.entries)} wpm</span>
-                )}
-                {bestWpm(verseGroup.entries) !== null && (
-                  <span class="section-label-best" title="Puntaje máximo">🏆 {bestWpm(verseGroup.entries)}</span>
-                )}
-              </h2>
-              {expanded.has(key) && (
-                <BossList
-                  entries={verseGroup.entries}
-                  progress={progress}
-                  onSelect={onSelect}
-                  onEditEntry={(entry) => openEditModal(entry, { type: "category", category: "verse" })}
-                  onDeleteEntry={(id) => handleDeleteCategoryEntry("verse", id)}
-                  onMoveEntry={(id, dir) => {
-                    reorderCategoryEntry("verse", id, dir);
-                    setCategoryBump((n) => n + 1);
-                  }}
-                  onMoveTo={(id, targetId) => {
-                    reorderCategoryEntryTo("verse", id, targetId);
-                    setCategoryBump((n) => n + 1);
-                  }}
-                  onAdd={() =>
-                    setModalTarget({ kind: "category", category: "verse", categoryLabel: verseGroup.label })
-                  }
-                />
-              )}
-            </>
-          )}
-        </DraggableSection>
-      );
-    }
 
     if (key === "favoritos") {
       return (
@@ -1152,8 +1101,8 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
         </button>
       </div>
       <header class="select-header">
-        <h1 class="title">Touch-typing-training</h1>
-        <p class="subtitle">Elegí un texto, agregá el tuyo y empezá a tipear.</p>
+        <h1 class="title">Teclea</h1>
+        <p class="subtitle">Elige un texto o agrega el tuyo, y empieza a escribir sin mirar.</p>
       </header>
       <div class="board-layout">
         <div class="sections-grid">

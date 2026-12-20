@@ -4,6 +4,8 @@ import { TypingArea } from "./components/TypingArea";
 import { Results } from "./components/Results";
 import { GroupSummary } from "./components/GroupSummary";
 import { SettingsModal } from "./components/Settings";
+import { Welcome, markOnboarded, shouldShowWelcome } from "./components/Welcome";
+import { MobileNotice } from "./components/MobileNotice";
 import type { TextEntry, TypingState } from "./lib/types";
 import { computeStats } from "./lib/typing-engine";
 import { loadProgress, saveResult, loadGroupBest, saveGroupBest } from "./lib/progress";
@@ -79,6 +81,16 @@ export function App() {
   const setView = (next: View) => withViewTransition(() => setViewRaw(next));
   const [progress, setProgress] = useState<ProgressMap>(() => loadProgress());
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(() => shouldShowWelcome(Object.keys(progress).length > 0));
+
+  function closeWelcome(start: boolean) {
+    markOnboarded();
+    setWelcomeOpen(false);
+    if (start) {
+      const first = entries.filter((e) => e.category === "inicio").sort((a, b) => a.order - b.order)[0];
+      if (first) setView({ name: "type", entry: first, runId: 0 });
+    }
+  }
 
   // Refresh once first-login push/pull to Supabase finishes (see sync.ts),
   // so a fresh account signing in on a new device picks up its remote data.
@@ -200,6 +212,10 @@ export function App() {
       )}
 
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
+      {welcomeOpen && view.name === "select" && (
+        <Welcome onStart={() => closeWelcome(true)} onDismiss={() => closeWelcome(false)} />
+      )}
+      <MobileNotice />
     </main>
   );
 }

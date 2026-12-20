@@ -8,7 +8,7 @@ export default defineConfig({
     environment: "node",
     exclude: ["**/node_modules/**", "e2e/**"],
     coverage: {
-      include: ["src/lib/**", "scripts/parse-poem.ts"],
+      include: ["src/lib/**"],
     },
   },
 });

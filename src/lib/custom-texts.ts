@@ -17,16 +17,19 @@ export interface TextBox {
   entries: TextEntry[];
 }
 
+/**
+ * Starter set for first-time visitors. Only seeded when the user has no
+ * affirmations stored yet — existing lists are never touched.
+ */
 const DEFAULT_AFFIRMATIONS = [
-  "Terminar no es perder la idea, es dejarla existir fuera de mi cabeza",
-  "Lo imperfecto y terminado vale más que lo perfecto y guardado",
-  "Puedo sentir el impulso de empezar algo nuevo y elegir, igual, seguir con lo que ya tengo entre manos",
-  "El aburrimiento de la última etapa es la señal de que estoy cerca, no de que algo salió mal",
-  "Una cosa terminada me enseña más que cinco empezadas",
-  "Hoy elijo una sola cosa importante y le doy el primer lugar, antes de que aparezca algo nuevo y brillante",
-  "No necesito tener todo resuelto para avanzar, solo necesito el próximo paso",
-  "Mi valor no depende de cuántos proyectos tengo abiertos, sino de los que dejo cerrados",
-  "Puedo notar cuando estoy huyendo hacia lo nuevo, y volver a lo de hoy",
+  "Cada día escribo un poco mejor que ayer",
+  "La velocidad llega sola cuando la precisión es constante",
+  "Me equivoco, respiro y sigo adelante",
+  "No necesito mirar el teclado, mis dedos saben dónde ir",
+  "Practico con calma y disfruto el proceso",
+  "Un pequeño avance diario suma mucho al final del mes",
+  "Hoy elijo una sola cosa importante y le doy el primer lugar",
+  "No necesito tener todo resuelto para avanzar, solo el próximo paso",
 ];
 
 /** Strips list-paste noise: leading "1. ", wrapping *markdown bold*, trailing period. */

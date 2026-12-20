@@ -1,8 +1,8 @@
 export const CATEGORY_LABELS: Record<string, string> = {
-  verse: "The Textorcist",
-  biblico: "Versículos Bíblicos",
-  dev: "Dev Corporate World",
-  chileno: "Dichos Chilenos",
-  global: "Dichos Globales",
-  afirmaciones: "Mis Afirmaciones",
+  inicio: "Primeros pasos",
+  biblico: "Versículos bíblicos (inglés, KJV)",
+  dev: "Mundo dev (inglés)",
+  chileno: "Dichos chilenos",
+  global: "Dichos del mundo",
+  afirmaciones: "Mis afirmaciones",
 };

@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
-        name: "TypeXorcist",
-        short_name: "TypeXorcist",
-        description: "Entrenador de mecanografía táctil con teclado LATAM coloreado por dedo.",
+        name: "Teclea",
+        short_name: "Teclea",
+        description: "Aprende mecanografía en español con teclado latinoamericano coloreado por dedo.",
         lang: "es",
         start_url: "/",
         scope: "/",
@@ -27,6 +27,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,json,woff2}"],
         navigateFallback: "/index.html",
+        navigateFallbackDenylist: [/^\/privacidad/],
         // texts.json is bundled into the JS chunk; raise the limit so it's precached
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
