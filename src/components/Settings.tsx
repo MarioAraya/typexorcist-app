@@ -3,7 +3,7 @@ import { THEMES, loadSettings, saveSettings } from "../lib/settings";
 import type { Settings as SettingsData } from "../lib/settings";
 import { SOUND_PACKS, playErrorSound, playKeySound } from "../lib/sounds";
 import type { KeySoundSetting } from "../lib/sounds";
-import { useAuth, authAvailable, signIn, signUp, signOut, pushThisDevice } from "../lib/auth";
+import { useAuth, authAvailable, signIn, signUp, signOut, pushThisDevice, deleteAccount } from "../lib/auth";
 
 
 function AccountSection() {
@@ -16,6 +16,28 @@ function AccountSection() {
   const [pushed, setPushed] = useState(false);
 
   if (!authAvailable) return null;
+
+  async function handleDelete() {
+    if (
+      !confirm(
+        "Se borrará tu cuenta y todo lo guardado en la nube (progreso, cajas, afirmaciones, favoritos). Los datos de este dispositivo se mantienen. Esta acción no se puede deshacer. ¿Continuar?",
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      const result = await deleteAccount();
+      alert(
+        result === "deleted"
+          ? "Tu cuenta y tus datos en la nube fueron borrados."
+          : "Tus datos en la nube fueron borrados. El acceso con tu email se eliminará cuando el servidor tenga habilitado el borrado completo.",
+      );
+    } catch (err) {
+      alert(`No se pudo borrar la cuenta: ${err instanceof Error ? err.message : "error desconocido"}`);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handlePush() {
     if (!confirm("Esto sobrescribe la nube con los datos de ESTE dispositivo. ¿Continuar?")) return;
@@ -44,8 +66,11 @@ function AccountSection() {
             </button>
           </div>
           <span class="settings-row-hint">
-            Usalo si este dispositivo tiene datos que no ves en otro (pisa lo que haya en la nube por lo de acá).
+            Úsalo si este dispositivo tiene datos que no ves en otro (pisa lo que haya en la nube por lo de aquí).
           </span>
+          <button class="btn btn-sm btn-danger-soft account-delete" type="button" onClick={handleDelete} disabled={busy}>
+            Borrar mi cuenta y datos en la nube
+          </button>
         </div>
       </div>
     );
@@ -58,7 +83,7 @@ function AccountSection() {
     try {
       if (mode === "signup") {
         await signUp(email, password);
-        setError("Cuenta creada. Si tu proyecto pide confirmación, revisá tu email antes de iniciar sesión.");
+        setError("Cuenta creada. Si tu proyecto pide confirmación, revisa tu email antes de iniciar sesión.");
       } else {
         await signIn(email, password);
       }
@@ -75,7 +100,7 @@ function AccountSection() {
         <div class="settings-row-text">
           <span class="settings-row-label">Cuenta</span>
           <span class="settings-row-hint">
-            Iniciá sesión para guardar tu progreso, cajas de texto y afirmaciones en la nube. Sin cuenta,
+            Inicia sesión para guardar tu progreso, cajas de texto y afirmaciones en la nube. Sin cuenta,
             la app sigue funcionando normal en este dispositivo.
           </span>
         </div>
@@ -184,7 +209,7 @@ export function Settings() {
           <div class="settings-row settings-row--column">
             <div class="settings-row-text">
               <span class="settings-row-label">Sonido de teclas</span>
-              <span class="settings-row-hint">Se reproduce en cada tecla correcta. Elegí uno para escucharlo.</span>
+              <span class="settings-row-hint">Se reproduce en cada tecla correcta. Elige uno para escucharlo.</span>
             </div>
             <div class="sound-grid" role="radiogroup" aria-label="Sonido de teclas">
               <button
@@ -259,7 +284,7 @@ export function Settings() {
           <div class="settings-row">
             <div class="settings-row-text">
               <span class="settings-row-label">Modo foco</span>
-              <span class="settings-row-hint">Atenúa el header y el teclado mientras tipeás. Vuelven al pasar el mouse.</span>
+              <span class="settings-row-hint">Atenúa el header y el teclado mientras escribes. Vuelven al pasar el mouse.</span>
             </div>
             <Toggle label="Modo foco" on={settings.focusMode} onClick={() => update({ focusMode: !settings.focusMode })} />
           </div>
@@ -276,6 +301,10 @@ export function Settings() {
           </div>
         </div>
       </section>
+
+      <p class="settings-footer">
+        <a href="/privacidad.html" target="_blank" rel="noopener">Privacidad y términos</a>
+      </p>
     </div>
   );
 }

@@ -27,3 +27,18 @@ create policy "delete own state" on user_state
 -- table privileges (we unchecked "Automatically expose new tables" on
 -- project creation, so this has to be granted explicitly).
 grant select, insert, update, delete on public.user_state to authenticated;
+
+-- Self-service account deletion (Configuración → "Borrar mi cuenta").
+-- security definer lets the signed-in user delete their own auth.users row;
+-- user_state rows go with it via "on delete cascade".
+create or replace function public.delete_account()
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  delete from auth.users where id = auth.uid();
+$$;
+
+revoke all on function public.delete_account() from public, anon;
+grant execute on function public.delete_account() to authenticated;

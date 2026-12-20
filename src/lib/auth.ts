@@ -69,3 +69,24 @@ export async function pushThisDevice(): Promise<void> {
   if (!currentUser) return;
   await forcePushLocalToRemote(currentUser.id);
 }
+
+/**
+ * Deletes the signed-in account and its cloud data, then signs out.
+ * Uses the `delete_account` RPC (supabase/schema.sql); if that function isn't
+ * deployed yet, falls back to wiping the user's `user_state` rows so at least
+ * no synced data remains. Local (this device) data is left untouched.
+ */
+export async function deleteAccount(): Promise<"deleted" | "data-only"> {
+  if (!supabase || !currentUser) throw new Error("No hay sesión iniciada");
+  const userId = currentUser.id;
+  clearSyncUser(); // stop mirroring local writes while we tear down
+  const { error } = await supabase.rpc("delete_account");
+  let result: "deleted" | "data-only" = "deleted";
+  if (error) {
+    const { error: delError } = await supabase.from("user_state").delete().eq("user_id", userId);
+    if (delError) throw delError;
+    result = "data-only";
+  }
+  await supabase.auth.signOut();
+  return result;
+}
