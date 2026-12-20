@@ -7,6 +7,7 @@ const SYNCED_KEYS = [
   "textorcist:boxes",
   "textorcist:afirmaciones",
   "textorcist:last-entry",
+  "textorcist:favorites",
 ] as const;
 
 let currentUserId: string | null = null;

@@ -38,6 +38,7 @@ import { useAuth } from "../lib/auth";
 import { loadSettings, saveSettings } from "../lib/settings";
 import type { BoxSortOrder } from "../lib/settings";
 import { moveBlock, selectNextOccurrence } from "../lib/text-editing";
+import { loadFavorites, removeFavorite, reorderFavorite, reorderFavoriteTo } from "../lib/favorites";
 
 /** Re-focus so the browser scrolls the new selection into view. */
 function revealSelection(el: HTMLTextAreaElement) {
@@ -193,6 +194,7 @@ function BossRow({
   onSelect,
   onEditEntry,
   onDeleteEntry,
+  deleteLabel = "Eliminar texto",
   onMoveEntry,
   draggable,
   isActive,
@@ -206,6 +208,7 @@ function BossRow({
   onSelect: (entry: TextEntry) => void;
   onEditEntry?: (entry: TextEntry) => void;
   onDeleteEntry?: (entryId: string) => void;
+  deleteLabel?: string;
   onMoveEntry?: (entryId: string, direction: "up" | "down") => void;
   draggable: boolean;
   isActive: boolean;
@@ -250,7 +253,7 @@ function BossRow({
         </span>
       )}
       <button class={`boss-item${done ? " boss-item--done" : ""}`} type="button" onClick={() => onSelect(entry)}>
-        <span class="boss-name">{entry.boss}</span>
+        <span class="boss-name" title={entry.text}>{entry.boss}</span>
         {done && (
           <span class="boss-progress">
             <span class="boss-wpm">{done.wpm} wpm</span>
@@ -274,8 +277,8 @@ function BossRow({
           class="boss-delete"
           type="button"
           onClick={() => onDeleteEntry(entry.id)}
-          aria-label="Eliminar texto"
-          title="Eliminar texto"
+          aria-label={deleteLabel}
+          title={deleteLabel}
         >
           ×
         </button>
@@ -312,6 +315,7 @@ function BossList({
   onMoveEntry,
   onMoveTo,
   onAdd,
+  deleteLabel,
 }: {
   entries: TextEntry[];
   progress: ProgressMap;
@@ -321,6 +325,7 @@ function BossList({
   onMoveEntry?: (entryId: string, direction: "up" | "down") => void;
   onMoveTo?: (entryId: string, targetId: string) => void;
   onAdd?: () => void;
+  deleteLabel?: string;
 }) {
   const draggable = !!onMoveTo;
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -481,6 +486,7 @@ function BossList({
             onSelect={onSelect}
             onEditEntry={onEditEntry}
             onDeleteEntry={onDeleteEntry}
+            deleteLabel={deleteLabel}
             onMoveEntry={onMoveEntry}
             draggable={draggable}
             isActive={activeId === entry.id}
@@ -558,6 +564,7 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
   const [groupBest, setGroupBest] = useState(() => loadGroupBest());
   const [affirmations, setAffirmations] = useState<TextEntry[]>(() => loadAffirmations());
   const [boxes, setBoxes] = useState<TextBox[]>(() => loadBoxes());
+  const [favorites, setFavorites] = useState<string[]>(() => loadFavorites());
   const [modalTarget, setModalTarget] = useState<ModalState>(null);
   const [draft, setDraft] = useState("");
   const [titleDraft, setTitleDraft] = useState("");
@@ -589,6 +596,7 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
       onSyncComplete(() => {
         setAffirmations(loadAffirmations());
         setBoxes(loadBoxes());
+        setFavorites(loadFavorites());
         setGroupBest(loadGroupBest());
         setCategoryBump((n) => n + 1);
       }),
@@ -616,7 +624,20 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
 
   const featuredKey = findSectionKeyFor(loadLastEntryId());
 
+  // Favorites point at entries living in other sections; resolve them against
+  // the same (override-aware) lists those sections render. `order` is rewritten
+  // to the favorites index so BossList sorts them in favorites order.
+  const entryById = new Map<string, TextEntry>();
+  for (const g of grouped) for (const e of g.entries) entryById.set(e.id, e);
+  for (const e of affirmations) entryById.set(e.id, e);
+  for (const b of boxes) for (const e of b.entries) entryById.set(e.id, e);
+  const favoriteEntries = favorites
+    .map((id) => entryById.get(id))
+    .filter((e): e is TextEntry => !!e)
+    .map((e, i) => ({ ...e, order: i }));
+
   const defaultKeys = [
+    ...(favoriteEntries.length > 0 ? ["favoritos"] : []),
     ...(verseGroup ? ["cat:verse"] : []),
     "afirmaciones",
     ...restGroups.map((g) => `cat:${g.category}`),
@@ -625,7 +646,9 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
   const known = new Set(defaultKeys);
   const persisted = order.filter((k) => known.has(k));
   const missing = defaultKeys.filter((k) => !persisted.includes(k));
-  const manualOrder = [...persisted, ...missing];
+  const manualOrder = missing.includes("favoritos")
+    ? ["favoritos", ...persisted, ...missing.filter((k) => k !== "favoritos")]
+    : [...persisted, ...missing];
 
   // "Orden de las cajas de texto" toggle (header icon): when not "manual",
   // box: keys are resorted by the timestamp embedded in their id — other
@@ -889,6 +912,41 @@ export function TextSelect({ progress, onSelect, onOpenSettings }: TextSelectPro
                   onAdd={() =>
                     setModalTarget({ kind: "category", category: "verse", categoryLabel: verseGroup.label })
                   }
+                />
+              )}
+            </>
+          )}
+        </DraggableSection>
+      );
+    }
+
+    if (key === "favoritos") {
+      return (
+        <DraggableSection key={key} {...dragProps}>
+          {(headerDragProps) => (
+            <>
+              <h2
+                class={`${sectionHeaderClass(key, favoriteEntries)} section-label--favorites`}
+                onClick={(e) => handleHeaderClick(e, key)}
+                {...headerDragProps}
+              >
+                <span class="section-label-title">
+                  <span class="collapse-chevron">{expanded.has(key) ? "▾" : "▸"}</span>
+                  <span>★ Favoritos</span>
+                </span>
+                {avgWpm(favoriteEntries) !== null && (
+                  <span class="section-label-wpm">{avgWpm(favoriteEntries)} wpm</span>
+                )}
+              </h2>
+              {expanded.has(key) && (
+                <BossList
+                  entries={favoriteEntries}
+                  progress={progress}
+                  onSelect={onSelect}
+                  onDeleteEntry={(id) => setFavorites(removeFavorite(id))}
+                  deleteLabel="Quitar de favoritos"
+                  onMoveEntry={(id, dir) => setFavorites(reorderFavorite(id, dir))}
+                  onMoveTo={(id, targetId) => setFavorites(reorderFavoriteTo(id, targetId))}
                 />
               )}
             </>
